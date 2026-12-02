@@ -459,9 +459,19 @@
   .lw__close svg{ width:6px; height:6px; display:block; stroke:#b3170e; stroke-width:1.6; stroke-linecap:round; }   /* × genau mittig, rötlich */
   .lw__close:focus-visible{ outline:2px solid #987931; outline-offset:2px; }
   .lw__min{ background:#febc2e; } .lw__max{ background:#28c840; }
-  .lw__url{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(360px, 100% - 150px); height:26px;
+  .lw__url{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(340px, 100% - 232px); height:26px;
     border-radius:7px; background:rgba(255,255,255,.85); box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);
     display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; color:#3c3c3c; white-space:nowrap; overflow:hidden; }
+  /* Werbe-Stern „drag and drop" oben rechts auf der grauen Leiste (Skript macWindow hängt ihn ein); Maus geht durch -> Leiste bleibt Griff */
+  .lw__bar{ z-index:2; }
+  .lw__star{ position:absolute; right:12px; top:4px; width:68px; height:34px; pointer-events:none; transform:rotate(-8deg); animation:lwStar 4s ease-in-out infinite; }
+  .lw__star svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .lw__star text{ font-family:var(--font); font-size:10.5px; letter-spacing:.02em; fill:#7A3524; text-anchor:middle; }
+  .lw__star .tw{ fill:#BB4F4E; transform-box:fill-box; transform-origin:50% 50%; animation:lwTw 1.6s ease-in-out infinite; }
+  .lw__star .tw:nth-of-type(2n){ animation-delay:.8s; }
+  @keyframes lwStar{ 0%,78%,100%{ transform:rotate(-8deg) scale(1); } 83%{ transform:rotate(-3deg) scale(1.08); } 88%{ transform:rotate(-12deg) scale(1.08); } 93%{ transform:rotate(-6deg) scale(1.03); } }
+  @keyframes lwTw{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.45); } }
+  @media (prefers-reduced-motion:reduce){ .lw__star, .lw__star .tw{ animation:none; } }
   .lw__url svg{ width:9px; height:11px; flex:none; fill:#6b6b6b; }
   .lw__url span{ color:#8a8a8a; }
   /* Inhalt scrollt für sich (die Seite dahinter bleibt stehen) */
@@ -477,10 +487,10 @@
   .lw__body hr{ border:0; border-top:1px solid rgba(122,53,36,.2); margin:30px 0 0; }
   .lw__body .lw__small{ font-size:12px; opacity:.8; }
   /* ---- „other skills": gleiches Mac-Fenster rechts neben dem Link (Lage setzt das Skript). Inhalt aus dem Lebenslauf (Nils (1).pdf);
-     Prozentwerte = dortiges Balkendiagramm (Namen der Balken später vom User geändert, Werte geblieben). Farben der 4 Bereiche mit dem Paletten-Prüfer getestet (auch farbenblind unterscheidbar) ---- */
+     Prozentwerte = dortiges Balkendiagramm (Namen der Balken später vom User geändert, Werte geblieben). Blau = Vorhang-Blau #61708F (User-Wunsch) ---- */
   .legalWin.skillsWin{ left:0; top:0; width:600px; height:640px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px);
     font-family:var(--font); letter-spacing:.03em; }   /* Schrift wie „email"/„other skills"; hat kein & und kein – -> „and" und - schreiben */
-  .sk{ --c0:#8F3A24; --c1:#A97F1E; --c2:#4C6CAE; --c3:#D0708A; --ink:#7A3524; --soft:rgba(122,53,36,.84); --line:rgba(122,53,36,.16);
+  .sk{ --c0:#8F3A24; --c1:#A97F1E; --c2:#61708F; --c3:#D0708A; --ink:#7A3524; --soft:rgba(122,53,36,.84); --line:rgba(122,53,36,.16);
     container-type:inline-size; line-height:1.4; }
   #skillsBody{ padding:22px 26px 28px; }
   .sk h1{ margin:0 0 2px !important; letter-spacing:.03em !important; }
@@ -498,12 +508,12 @@
   .tl__ruler b{ position:absolute; top:0; transform:translateX(-50%); font-size:11px; font-weight:400; color:var(--soft); }
   .tl__ruler b:first-of-type{ transform:none; } .tl__ruler b:last-of-type{ transform:translateX(-100%); }
   .tl__tr{ font-size:11px; align-self:center; color:var(--soft); }
-  .tl__row{ position:relative; height:30px; background:rgba(76,108,174,.10); border-radius:4px; }
-  .tl__clip{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--v)*1%); border-radius:0 4px 4px 0; background:#4C6CAE; color:#fff; overflow:hidden;
+  .tl__row{ position:relative; height:30px; background:rgba(97,112,143,.13); border-radius:4px; }
+  .tl__clip{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--v)*1%); border-radius:0 4px 4px 0; background:#61708F; color:#fff; overflow:hidden;
     display:flex; align-items:center; justify-content:space-between; padding:0 9px; font-size:13px; font-weight:700; white-space:nowrap;
     clip-path:inset(0 100% 0 0); transition:clip-path .9s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--i)*.1s), background .2s; }
   .sk.on .tl__clip{ clip-path:inset(0 0 0 0); }
-  .tl__row:hover .tl__clip{ background:#3C5A98; }
+  .tl__row:hover .tl__clip{ background:#4E5C79; }
   .tl__head{ position:absolute; top:13px; bottom:-5px; left:26px; width:calc(100% - 26px); pointer-events:none; }
   .tl__head i{ position:absolute; top:0; bottom:0; left:calc(var(--p,0)*1%); width:2px; margin-left:-1px; background:#8F3A24; transition:left .9s cubic-bezier(.2,.8,.2,1); }
   .tl__head i::before{ content:''; position:absolute; left:-5px; top:-1px; border:6px solid transparent; border-top:8px solid #8F3A24; border-bottom:0; }
@@ -2109,7 +2119,7 @@
         <span class="tl__tr" aria-hidden="true">4</span><div class="tl__row" data-v="80"><div class="tl__clip" style="--v:80;--i:3"><span>ai websites</span><span>80</span></div></div>
         <div class="tl__head" aria-hidden="true"><i></i></div>
       </div>
-      <div class="bin"><b>+</b><span>cloud systems</span><span>shopify</span><span>woo-commerce</span><span>social media</span></div>
+      <div class="bin"><b>+</b><span>cloud systems</span><span>shopify</span><span>e-commerce</span><span>social media</span></div>
     </section>
     <section>
       <h2>range</h2>
@@ -2117,7 +2127,7 @@
         <div class="fl__pic"><svg viewBox="0 0 240 240" aria-hidden="true"><g transform="translate(120 120) rotate(12.72)"><path data-k="0" style="--c:var(--c0);--i:0" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(31.17)"><path data-k="1" style="--c:var(--c0);--i:1" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(49.61)"><path data-k="2" style="--c:var(--c0);--i:2" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(68.06)"><path data-k="3" style="--c:var(--c0);--i:3" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(93.50)"><path data-k="4" style="--c:var(--c1);--i:4" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(111.94)"><path data-k="5" style="--c:var(--c1);--i:5" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(130.39)"><path data-k="6" style="--c:var(--c1);--i:6" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(148.83)"><path data-k="7" style="--c:var(--c1);--i:7" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(167.28)"><path data-k="8" style="--c:var(--c1);--i:8" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(192.72)"><path data-k="9" style="--c:var(--c2);--i:9" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(211.17)"><path data-k="10" style="--c:var(--c2);--i:10" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(229.61)"><path data-k="11" style="--c:var(--c2);--i:11" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(248.06)"><path data-k="12" style="--c:var(--c2);--i:12" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(266.50)"><path data-k="13" style="--c:var(--c2);--i:13" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(284.94)"><path data-k="14" style="--c:var(--c2);--i:14" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(310.39)"><path data-k="15" style="--c:var(--c3);--i:15" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(328.83)"><path data-k="16" style="--c:var(--c3);--i:16" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(347.28)"><path data-k="17" style="--c:var(--c3);--i:17" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g></svg><div class="fl__mid" id="skMid" aria-hidden="true"><b>18</b>skills</div></div>
         <div class="fl__grp">
           <div><h3 style="--c:var(--c0)">video and story</h3><ul><li data-k="0">video editing</li><li data-k="1">storytelling</li><li data-k="2">client media</li><li data-k="3">social media</li></ul></div>
-          <div><h3 style="--c:var(--c1)">web and systems</h3><ul><li data-k="4">web design</li><li data-k="5">backend care</li><li data-k="6">cms</li><li data-k="7">shopify and <span style="white-space:nowrap">woo-commerce</span></li><li data-k="8">cross-platform optimisation</li></ul></div>
+          <div><h3 style="--c:var(--c1)">web and systems</h3><ul><li data-k="4">web design</li><li data-k="5">backend care</li><li data-k="6">cms</li><li data-k="7">shopify and <span style="white-space:nowrap">e-commerce</span></li><li data-k="8">cross-platform optimisation</li></ul></div>
           <div><h3 style="--c:var(--c2)">clients</h3><ul><li data-k="9">client acquisition</li><li data-k="10">consulting and support</li><li data-k="11">project planning</li><li data-k="12">sales and contract talks</li><li data-k="13">real-time problem solving</li><li data-k="14">customer service</li></ul></div>
           <div><h3 style="--c:var(--c3)">marketing and operations</h3><ul><li data-k="15">marketing events and strategy</li><li data-k="16">basic knowledge in meta and social ads</li><li data-k="17">seo</li></ul></div>
         </div>
@@ -2146,6 +2156,7 @@
   function macWindow(id, link, opt){
     const win=document.getElementById(id+'Win'), body=document.getElementById(id+'Body'), close=document.getElementById(id+'Close'),
           bar=win.querySelector('.lw__bar');
+    bar.insertAdjacentHTML('beforeend', '<span class="lw__star" aria-hidden="true"><svg viewBox="0 0 92 46"><polygon points="89.0,23.0 81.1,25.6 86.9,29.6 77.6,30.5 80.8,35.6 71.1,34.7 71.3,40.4 62.1,37.7 59.3,43.4 51.6,39.3 46.0,44.5 40.4,39.3 32.7,43.4 29.9,37.7 20.7,40.4 20.9,34.7 11.2,35.6 14.4,30.5 5.1,29.6 10.9,25.6 3.0,23.0 10.9,20.4 5.1,16.4 14.4,15.5 11.2,10.4 20.9,11.3 20.7,5.6 29.9,8.3 32.7,2.6 40.4,6.7 46.0,1.5 51.6,6.7 59.3,2.6 62.1,8.3 71.3,5.6 71.1,11.3 80.8,10.4 77.6,15.5 86.9,16.4 81.1,20.4" fill="#FFD23F" stroke="#BB4F4E" stroke-width="1.4" stroke-linejoin="round"/><text x="46" y="21">drag and</text><text x="46" y="32">drop</text><path class="tw" d="M4 4L5.4 7.6L9 9L5.4 10.4L4 14L2.6 10.4L-1 9L2.6 7.6Z"/><path class="tw" d="M89 32L90.4 35.6L94 37L90.4 38.4L89 42L87.6 38.4L84 37L87.6 35.6Z"/><path class="tw" d="M3 34.5L4.0 37.0L6.5 38L4.0 39.0L3 41.5L2.0 39.0L-0.5 38L2.0 37.0Z"/></svg></span>');
     const load=(src)=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
     let ready=null, drag=null, open=false;
     const ensure=()=> ready || (ready=(window.gsap ? Promise.resolve() : load('js/vendor/gsap.min.js'))
