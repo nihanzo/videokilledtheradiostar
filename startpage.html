@@ -61,18 +61,18 @@
   .ringWrap{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
     width:max(100vw, 177.78vh); aspect-ratio:2000 / 1125;
-    z-index:20; pointer-events:none;
+    z-index:27; pointer-events:none;
   }
   .ring{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   /* Rahmen (ersetzt den Kissen-Ring): bündig an den Rändern. Oben/unten vorerst komplettes Bild in voller Breite.
      Blumen links: ragen ~75 % der bisherigen linken Kissenbreite herein (Ring-Innenkante ~0.14·Ringbreite) */
-  .frame{ position:absolute; z-index:20; pointer-events:none; user-select:none; display:block; }
+  .frame{ position:absolute; z-index:27; pointer-events:none; user-select:none; display:block; }
   /* oben/unten beginnen erst im Blumenbereich: tiefste Einbuchtung der Blumen-Kante (oben 9.45vh, unten 8vh) + ~1.5vh Überlappung */
   /* Häuser hängen kopfüber herein: Ausschnitt 2048×360 (Dächer/Türme), Unterkante = tiefste Turmspitze bei --topReach,
      der Rest liegt oberhalb des Bildschirms */
   .frame--top{ top:calc(var(--topReach) - var(--topW) * 360 / 2048); left:calc(var(--flowIn) - 11vh); width:var(--topW); height:auto; }
   .frame--bottom{ bottom:0; left:calc(var(--flowIn) - 9.5vh); width:calc(100vw - var(--flowIn) + 9.5vh); height:auto; }
-  .frame--left{ top:0; left:0; height:100vh; width:auto; z-index:21;
+  .frame--left{ top:0; left:0; height:100vh; width:auto; z-index:28;
     transform:translateX(calc(-100% + 0.9 * var(--flowIn))); }   /* 10 % der sichtbaren Breite weiter links (Rest bleibt an --flowIn) */
   /* Loch-Inneres (Ellipse) – Prozentwerte relativ zum Ring = exakt am Loch */
   /* Ein durchgehender Hintergrund bis unter die Kissen (Rand kaschieren die Kissen) */
@@ -146,7 +146,7 @@
      bis zum rechten Knick des Gebäudes (dort beginnt seine Unterkante: 72,1 % Breite, 81 % Höhe); oben/unten volle Höhe unter
      Bergen/Bronze. Rechteckiger Clip -> das Video gleitet beim Rausfahren hinter den Blumen weg. */
   .holeVideo{
-    position:absolute; top:0; bottom:0; z-index:20; overflow:hidden;
+    position:absolute; top:0; bottom:0; z-index:27; overflow:hidden;
     left:calc(var(--flowIn) - 9.5vh); right:calc(0.279 * var(--bldW));
     pointer-events:none;   /* lag unsichtbar über den Karussell-Videos und fing Hover/Klick ab; .videoPlayer.show schaltet selbst wieder ein */
   }
@@ -167,7 +167,7 @@
 
   /* ---- Galerie: freigestelltes Motiv, Original + Skizze EXAKT deckungsgleich (869x1300) ---- */
   .centerpic{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.85);   /* 15 % kleiner (= FIG im JS) */
-    z-index:17; pointer-events:none; opacity:0;      /* unter dem Ring (z20) -> hinter den Kissen */
+    z-index:17; pointer-events:none; opacity:0;      /* unter dem Ring (z27) -> hinter den Kissen */
     height:clamp(340px,64vh,780px); aspect-ratio:822/1300; }
   .centerpic .cp{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
     display:block; }                             /* kein Schatten (sonst erscheint er beim Skizzen-Hover) */
@@ -177,7 +177,7 @@
      Größe & Position setzt JS (deckungsgleich zur sitzenden Skulptur, Frame-0-Schwerpunkt). */
   .runner{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
     width:clamp(323px,62.9vh,765px); aspect-ratio:1;   /* 15 % kleiner, deckungsgleich zur Figur */
-    z-index:18; pointer-events:none; opacity:0;
+    z-index:21; pointer-events:none; opacity:0;
     background:url('assets/img/runner-sheet-4x4.webp') 0% 0% / 400% 400% no-repeat; }
 
   /* Reifen: fährt zwischen Läufer und Glas INNEN an der rechten Kante der linken Glas-Ellipse hinunter (Position per JS,
@@ -190,7 +190,7 @@
   /* ---- Gleitende TRANSPARENTE Kästen (nahtloser Zug rechts -> links) ---- */
   /* der Kasten selbst ist nur ein Fenster (Hover) + Beschriftung (weiße Karte) + Faden */
   .slidebox{ position:fixed; left:0; top:50%; transform:translate(120vw,-50%);
-    z-index:19; pointer-events:none; will-change:transform; }  /* kommen rechts hinter den Kissen hervor */
+    z-index:26; pointer-events:none; will-change:transform; }  /* kommen rechts hinter den Kissen hervor */
   .slidebox .thread{ position:absolute; left:0; top:25%; height:50%; width:auto;
     transform:translateX(-50%); display:block; }  /* Seil als Trenner: halbe Kastenhöhe, mittig */
   #box1 .thread{ display:none; }                 /* erster Kasten: kein Faden am Zug-Anfang */
@@ -249,14 +249,14 @@
   .hoverLbl{ position:fixed; left:0; top:0; z-index:9998; pointer-events:none; opacity:0; transition:opacity .18s ease;
     font-family:var(--font); font-size:12px; letter-spacing:.03em; text-transform:lowercase; color:var(--accent);
     background:#fff; border-radius:5px; padding:3px 7px; }
-  .vpCatch{ position:fixed; inset:0; z-index:19; display:none; cursor:none;
+  .vpCatch{ position:fixed; inset:0; z-index:26; display:none; cursor:none;
     background:rgba(236,230,234,0); transition:background .45s ease; }
   .vpCatch.on{ display:block; background:rgba(236,230,234,.55); }
   /* Video-Player (nach arnaudrocca.fr/projects/panamaera, 15 % kleiner): ~61 % der Fensterbreite, 16:9, mittig, schmaler
      blaugrauer Rand (#61708F); Bedienelemente weiß: unten Play/Pause · Fortschrittslinie (Rot der Seite) · Ton; pausiert:
      Kreis mit Play-Dreieck; oben rechts X.
      Maße der Bedienelemente in em – font-size setzt das Skript proportional zur Breite (16 px bei 1031 px wie die Vorlage) */
-  .vplayer{ position:fixed; left:0; top:0; z-index:19; display:none; overflow:hidden; box-sizing:border-box;
+  .vplayer{ position:fixed; left:0; top:0; z-index:26; display:none; overflow:hidden; box-sizing:border-box;
     background:transparent; transform-origin:0 0; cursor:none;
     transition:transform .6s cubic-bezier(.2,.8,.2,1); }   /* nichts ums Bild: kein Rahmen, kein Schatten, keine Kante */
   .vplayer *{ cursor:none; }
@@ -313,24 +313,24 @@
     background:#7A3524; }
 
   /* Glas-Objekt (3D, three.js) – Schluss-Szene: kommt aus der Ferne in die Mitte, 1 Umdrehung.
-     Transparenter Vollbild-Canvas IN der Stage unter dem Ring (z18) -> Szene bleibt komplett sichtbar */
-  .glass3d{ position:fixed; inset:0; z-index:18; pointer-events:none; opacity:0; visibility:hidden; }
+     Transparenter Vollbild-Canvas IN der Stage unter dem Ring (z21) -> Szene bleibt komplett sichtbar */
+  .glass3d{ position:fixed; inset:0; z-index:21; pointer-events:none; opacity:0; visibility:hidden; }
   /* Herz aus Punkten im Glaswürfel (js/heart.js) – nach der Foto-Galerie, im Loch unter dem Ring */
-  .heart3d{ position:fixed; inset:0; z-index:18; pointer-events:none; visibility:hidden; }
+  .heart3d{ position:fixed; inset:0; z-index:21; pointer-events:none; visibility:hidden; }
   /* Foto-Variante des Glases (?glass=photo): 2D-Foto + Champagner auf Canvas, gleiche Bewegung wie das 3D-Glas */
-  .glassPhoto{ position:fixed; left:50%; top:50%; z-index:18; pointer-events:none; opacity:0;
+  .glassPhoto{ position:fixed; left:50%; top:50%; z-index:21; pointer-events:none; opacity:0;
     aspect-ratio:409/907; will-change:transform,opacity; display:none; }
   .glassPhoto canvas{ width:100%; height:100%; display:block; }
   /* Foto-Galerie (Ref markclennon.com/motion): senkrechter Fächer – offenes Bild in der Mitte,
      darüber/darunter schräg zusammengefaltet. Kommt nach der Karussell-Runde von oben durchs Loch. */
-  .photoGal{ position:fixed; inset:0; z-index:19; pointer-events:none; visibility:hidden;
+  .photoGal{ position:fixed; inset:0; z-index:26; pointer-events:none; visibility:hidden;
     perspective:2000px; perspective-origin:50% 50%; }
   .pcard{ position:absolute; left:0; top:0; overflow:hidden; transform-origin:50% 50%;
     will-change:transform,filter; background:#d9d2d6;     /* KEIN backface-visibility:hidden -> steile Karten flackern nicht */
     }
   .pcard img{ width:100%; height:100%; object-fit:cover; display:block; }
   /* Video-Karussell ums Glas (gionatannese-Stil): 4 Videos 16:9, versetzt, drehen mit dem Scroll.
-     Vordere Karten z19 (vor dem Glas), hintere z17 (hinter dem Glas, milchig). Alle unter dem Ring (z20). */
+     Vordere Karten z22–25 (vor dem Glas z21), hintere z17–20 (hinter dem Glas, milchig), je nach Tiefe. Alle unter dem Ring (z27). */
   .vcard{ position:fixed; left:0; top:0; aspect-ratio:16/9; z-index:17; pointer-events:auto; cursor:none;
     opacity:0; visibility:hidden; overflow:hidden; background:#16151a; will-change:transform,opacity,filter; }
   .vcard .vph{ position:absolute; inset:0; display:grid; place-items:center;
@@ -413,7 +413,7 @@
   .bag__body{ width:calc(var(--u) * 309); left:calc(var(--u) * -174); top:calc(var(--u) * 572);
     transform-origin:calc(var(--u) * 177) 0; }
 
-  /* Kontakt neben dem Würfel (js/heart.js setzt Lage + Deckkraft): E-Mail an mich + „other skills" (Ziel folgt) */
+  /* Kontakt neben dem Würfel (js/heart.js setzt Lage + Deckkraft): E-Mail an mich + „other skills" (öffnet #skillsWin) */
   .contact{ position:fixed; left:0; top:0; z-index:45; display:flex; flex-direction:column; align-items:flex-start; gap:12px;
     opacity:0; pointer-events:none; will-change:transform,opacity; }
   .contact a{ font-family:var(--font); color:var(--accent); text-decoration:none; letter-spacing:.03em;
@@ -421,8 +421,8 @@
   .contact a:hover{ text-decoration:underline; }
   .contact__mail{ font-size:clamp(18px,1.9vw,30px); }
   .contact__skills{ font-size:clamp(12px,1vw,16px); opacity:.85; }
-  /* Endlos-Scroll: nach dem Würfel Weißblende nur im Innenbereich (z19, unter Rahmen/Ecken), dann Sprung an den Anfang */
-  .loopFade{ position:fixed; inset:0; z-index:19; background:#fff; opacity:0; pointer-events:none; }
+  /* Endlos-Scroll: nach dem Würfel Weißblende nur im Innenbereich (z26, unter Rahmen/Ecken), dann Sprung an den Anfang */
+  .loopFade{ position:fixed; inset:0; z-index:26; background:#fff; opacity:0; pointer-events:none; }
 
   /* alter Cursor (springende Figur) wie im Intro */
   /* ---- Legal notice: Link unten rechts (links neben der Madonna) + Mac-Browserfenster (GSAP Draggable) ---- */
@@ -463,6 +463,73 @@
   .lw__body a{ color:#987931; text-underline-offset:.2em; }
   .lw__body hr{ border:0; border-top:1px solid rgba(122,53,36,.2); margin:30px 0 0; }
   .lw__body .lw__small{ font-size:12px; opacity:.8; }
+  /* ---- „other skills": gleiches Mac-Fenster rechts neben dem Link (Lage setzt das Skript). Inhalt aus dem Lebenslauf (Nils (1).pdf);
+     Prozentwerte = dortiges Balkendiagramm. Farben der 4 Bereiche mit dem Paletten-Prüfer getestet (auch farbenblind unterscheidbar) ---- */
+  .legalWin.skillsWin{ left:0; top:0; width:600px; height:640px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); }
+  .sk{ --c0:#8F3A24; --c1:#A97F1E; --c2:#4C6CAE; --c3:#D0708A; --ink:#7A3524; --soft:rgba(122,53,36,.84); --line:rgba(122,53,36,.16);
+    container-type:inline-size; line-height:1.4; }
+  #skillsBody{ padding:22px 26px 28px; }
+  .sk h1{ margin:0 0 2px !important; }
+  .sk .sk__sub{ margin:0 0 22px; color:var(--soft); }
+  .sk h2{ margin:0 0 3px !important; font-size:15px !important; }
+  .sk .sk__note{ margin:0 0 12px; font-size:12px; color:var(--soft); }
+  .sk section{ padding:20px 0 0; margin:20px 0 0; border-top:1px solid var(--line); }
+  .sk section:first-of-type{ border:0; margin:0; padding:0; }
+  /* 1) Werkzeuge = Schnitt-Timeline (Skala 0–100) */
+  .tl{ position:relative; display:grid; grid-template-columns:26px 1fr; row-gap:5px; padding-top:20px; }
+  .tl__ruler{ position:absolute; left:26px; right:0; top:0; bottom:0; pointer-events:none; }
+  .tl__ruler i{ position:absolute; top:17px; bottom:0; width:1px; background:var(--line); }
+  .tl__ruler b{ position:absolute; top:0; transform:translateX(-50%); font-size:11px; font-weight:400; color:var(--soft); }
+  .tl__ruler b:first-of-type{ transform:none; } .tl__ruler b:last-of-type{ transform:translateX(-100%); }
+  .tl__tr{ font-size:11px; align-self:center; color:var(--soft); }
+  .tl__row{ position:relative; height:30px; background:rgba(76,108,174,.10); border-radius:4px; }
+  .tl__clip{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--v)*1%); border-radius:0 4px 4px 0; background:#4C6CAE; color:#fff; overflow:hidden;
+    display:flex; align-items:center; justify-content:space-between; padding:0 9px; font-size:13px; font-weight:700; white-space:nowrap;
+    clip-path:inset(0 100% 0 0); transition:clip-path .9s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--i)*.1s), background .2s; }
+  .sk.on .tl__clip{ clip-path:inset(0 0 0 0); }
+  .tl__row:hover .tl__clip{ background:#3C5A98; }
+  .tl__head{ position:absolute; top:13px; bottom:-5px; left:26px; width:calc(100% - 26px); pointer-events:none; }
+  .tl__head i{ position:absolute; top:0; bottom:0; left:calc(var(--p,0)*1%); width:2px; margin-left:-1px; background:#8F3A24; transition:left .9s cubic-bezier(.2,.8,.2,1); }
+  .tl__head i::before{ content:''; position:absolute; left:-5px; top:-1px; border:6px solid transparent; border-top:8px solid #8F3A24; border-bottom:0; }
+  .bin{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 0; align-items:center; font-size:12px; color:var(--soft); }
+  .bin span{ border:1px solid rgba(122,53,36,.35); border-radius:4px; padding:3px 9px; color:var(--ink); font-weight:700; }
+  /* 2) Blüte: ein Blatt = eine Fähigkeit */
+  .fl{ display:grid; grid-template-columns:226px 1fr; gap:22px; align-items:center; }
+  .fl__pic{ position:relative; width:226px; height:226px; margin:0 auto; }
+  .fl__pic svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .fl__pic path{ fill:var(--c); stroke:#fff; stroke-width:2; transform:scale(0); transform-origin:0 0;
+    transition:transform .7s cubic-bezier(.2,1.3,.4,1) calc(var(--i)*.028s), opacity .2s; }
+  .sk.on .fl__pic path{ transform:scale(1); }
+  .sk.lit .fl__pic path{ transition-delay:0s; transition-duration:.25s,.2s; }
+  .sk.hov .fl__pic path:not(.hit){ opacity:.25; }
+  .sk.on .fl__pic path.hit{ transform:scale(1.07); }
+  .fl__mid{ position:absolute; left:50%; top:50%; width:72px; transform:translate(-50%,-50%); text-align:center; font-size:11px; line-height:1.15;
+    font-weight:700; pointer-events:none; overflow-wrap:break-word; }
+  .fl__mid b{ display:block; font-size:30px; line-height:1; }
+  .fl__grp{ display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .fl__grp h3{ margin:0 0 4px !important; font-size:12.5px !important; display:flex; align-items:center; gap:6px; line-height:1.2; }
+  .fl__grp h3::before{ content:''; flex:none; width:10px; height:10px; border-radius:100% 0; background:var(--c); }
+  .fl__grp ul{ list-style:none; margin:0; padding:0; font-size:12px; }
+  .fl__grp li{ margin:0; padding:1px 0; line-height:1.3; }
+  .fl__grp li.hit{ text-decoration:underline; text-underline-offset:.2em; }
+  /* 3) Sprache (Tacho A1–C2) + Weg (Jahre) */
+  .duo{ display:grid; grid-template-columns:200px 1fr; gap:30px; }
+  .ga{ position:relative; width:200px; }
+  .ga svg{ width:100%; display:block; overflow:visible; }
+  .ga text{ font-family:inherit; font-size:11px; fill:#7A3524; text-anchor:middle; }
+  .ga .ndl{ transform-origin:100px 98px; transform:rotate(-90deg); transition:transform 1.3s cubic-bezier(.3,1.4,.5,1) .3s; }
+  .sk.on .ga .ndl{ transform:rotate(30deg); }
+  .ga p{ text-align:center; margin:6px 0 0; font-weight:700; }
+  .yr__row{ margin:0 0 9px; font-size:12px; }
+  .yr__row div{ height:10px; margin:3px 0 0 calc(var(--a)*1%); width:calc(var(--w)*1%); background:#61708F; border-radius:4px;
+    transform:scaleX(0); transform-origin:0 50%; transition:transform .7s cubic-bezier(.2,.8,.2,1) calc(.3s + var(--i)*.25s); }
+  .sk.on .yr__row div{ transform:none; }
+  .yr__row span{ display:block; } .yr__row span b{ font-weight:700; }
+  .yr__ax{ position:relative; height:16px; border-top:1px solid var(--line); font-size:11px; color:var(--soft); }
+  .yr__ax b{ position:absolute; top:3px; font-weight:400; transform:translateX(-50%); }
+  .yr__ax b:first-child{ transform:none; } .yr__ax b:last-child{ transform:translateX(-100%); }
+  @container (max-width:470px){ .fl, .duo{ grid-template-columns:1fr; } .ga{ margin:0 auto; } }
+  @media (prefers-reduced-motion:reduce){ .sk *, .sk *::before{ transition:none !important; } }
   #cursor{ position:fixed; left:0; top:0; width:34px; z-index:9999; pointer-events:none; transform-origin:54.3% 1.8%; /* Spitze = Kopf */
     transform:translate(-200px,-200px); will-change:transform; opacity:.96; }
   #cursor img{ width:100%; height:auto; display:block; filter:drop-shadow(0 2px 5px rgba(0,0,0,.35)); }
@@ -496,7 +563,7 @@
      alten Schriftzüge erhalten bleibt (SVG: x-Höhe 500/760 der Kastenhöhe, Nihanzo Grotesk x-Höhe 0.56 em) */
   #curtain .word{ font-family:var(--font); font-weight:800; line-height:1; letter-spacing:-.01em;
     color:#C8B796; font-size:clamp(54px,11.75vw,136px); }                     /* sinc · moir */
-  #curtain .word.video{ color:#61708F; font-size:clamp(28px,5.87vw,68px); }   /* video = Farbe des „re“ (Blaugrau, re-blau.webp) */
+  #curtain .word.video{ color:#61708F; font-size:clamp(28px,5.87vw,68px); }   /* „applied art“ (Klasse video) = Farbe des „re“ (Blaugrau, re-blau.webp) */
   #curtain .re{ height:clamp(64px,14vw,168px); width:auto; display:block; margin:0 calc(.01em + 5px) 0 .01em; align-self:center; }   /* rechts 5 px mehr Luft zu „moir“ */
   #curtain .hero__subtitle{ position:absolute; left:50%; top:85%; transform:translate(-50%, 4px);
     display:flex; align-items:center; justify-content:center; }   /* ohne Schatten */
@@ -556,11 +623,12 @@
     <div class="glassPhoto" id="glassPhoto"><canvas id="glassPhotoCv" width="409" height="907"></canvas></div>
 
     <!-- Video-Karussell ums Glas (16:9): Karte = Standbild (erstes nicht schwarzes Bild) + stumme 5-s-Schleife (erste 5 s,
-         lädt erst ab dem Glas, nur die vorderste läuft); Klick -> Player streamt das volle Video von Cloudflare R2 (data-full) -->
+         lädt erst ab dem Glas, nur die vorderste läuft); Klick -> Player streamt das volle Video von Cloudflare R2 (data-full;
+         #t=… = Film startet erst dort: davor Schwarz (grau) bzw. 0.2 s andere Einstellung (was up)) -->
     <div class="vcard" data-title="schnitt final" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/schnitt-final-1080p.mp4"><video muted loop playsinline preload="none" poster="assets/img/car-schnitt.webp" data-src="assets/video/car-schnitt.mp4"></video></div>
     <div class="vcard" data-title="life" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/life-ferrari-4-1080p.mp4"><video muted loop playsinline preload="none" poster="assets/img/car-life.webp" data-src="assets/video/car-life.mp4"></video></div>
-    <div class="vcard" data-title="was up" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/was%20up%20komplett.mp4"><video muted loop playsinline preload="none" poster="assets/img/car-wasup.webp" data-src="assets/video/car-wasup.mp4"></video></div>
-    <div class="vcard" data-title="grau" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/grau3-1080p.mp4"><video muted loop playsinline preload="none" poster="assets/img/car-grau.webp" data-src="assets/video/car-grau.mp4"></video></div>
+    <div class="vcard" data-title="was up" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/was%20up%20komplett.mp4#t=0.2"><video muted loop playsinline preload="none" poster="assets/img/car-wasup.webp" data-src="assets/video/car-wasup.mp4"></video></div>
+    <div class="vcard" data-title="grau" data-full="https://pub-e7c47bfd57b3409ab157533facc713fb.r2.dev/grau3-1080p.mp4#t=0.48"><video muted loop playsinline preload="none" poster="assets/img/car-grau.webp" data-src="assets/video/car-grau.mp4"></video></div>
     <!-- Foto-Galerie (Fächer) -->
     <div class="photoGal" id="photoGal">
       <div class="pcard"><img data-src="assets/img/gallery/01.webp" alt="" decoding="async" /></div>
@@ -636,7 +704,7 @@
               <span class="word sinc">sinc.</span><img class="re" src="assets/img/re-blau.webp" width="660" height="420" alt="" /><span class="word moir">moir</span>
             </div>
           </div>
-          <div class="hero__subtitle"><span class="word video">video</span></div>
+          <div class="hero__subtitle"><span class="word video">applied art</span></div>
         </div>
       </div>
       <svg class="scrollRing" id="scrollRing"></svg>
@@ -696,7 +764,7 @@
 
   <!-- Kontakt neben dem Würfel (Lage/Einblenden: js/heart.js) -->
   <div class="contact" id="contact">
-    <a class="contact__mail" href="mailto:nilsegg21@gmail.com">email</a>
+    <a class="contact__mail" href="mailto:remoirart@gmail.com">email</a>
     <a class="contact__skills" href="#other-skills" id="otherSkills">other skills</a>
   </div>
 
@@ -1181,7 +1249,7 @@
     let photosLoaded=false;
     const cards=[...document.querySelectorAll('.vcard')], cardVids=cards.map(c=>c.querySelector('video'));
     let cardVidsLoaded=false, cardPlaying=-1, cardTry=0, cardDenied=false;
-    const cardParent=cards[0].parentNode, cardAnchor=cards[cards.length-1].nextSibling; let cardOrderKey='';
+    cards.forEach((c,i)=>{ c.style.background=`#16151a url("${cardVids[i].getAttribute('poster')}") center/cover`; });   // Standbild auch HINTER dem Video: nie ein dunkler Blitz, falls kurz kein Bild da ist
     // versetzte, „willkürliche" Anordnung: Winkel°, Höhe (Anteil Loch-Halbhöhe), Größe, Radius
     // 4 Videos (HTML-Reihenfolge schnitt final, life, was up, grau): das Karussell dreht vorn nach links, darum kommt nach
     // a 2 (vorn, fast mittig) als nächstes a 278 nach vorn, dann 188, dann 98 -> Reihenfolge vorn = schnitt final, life, was up, grau
@@ -1577,7 +1645,6 @@
           c.style.width=w.toFixed(1)+'px';
           c.style.transformOrigin='0 0';
           c.style.transform=`translate(${(cx-w*s/2).toFixed(1)}px,${(cy-w*0.5625*s/2).toFixed(1)}px) scale(${s.toFixed(3)})`;
-          c.style.zIndex = z>0 ? '19' : '17';                          // vorn vor dem Glas, hinten dahinter
           cardZ[i]=z;
           const back=cl(-z/(R*1.1),0,1)*e;
           c.style.setProperty('--milk',(back*0.55).toFixed(2));
@@ -1586,10 +1653,10 @@
           if(u>=1) outZ.push([i,z]);
           if(u>=0.15) openZ.push([i,z]);                               // öffnen geht, sobald die Karte sichtbar ist
         });
-        // innerhalb derselben Ebene (z-index 19 vorn / 17 hinten) entscheidet die HTML-Reihenfolge: Karten nach Tiefe sortieren,
-        // damit nähere Videos immer vor weiter entfernten liegen (nur umhängen, wenn sich die Reihenfolge ändert)
-        const order=cards.map((_,i)=>i).sort((a,b)=>cardZ[a]-cardZ[b]), key=order.join();
-        if(key!==cardOrderKey){ cardOrderKey=key; for(const i of order) cardParent.insertBefore(cards[i], cardAnchor); }
+        // Ebene je Karte nach Tiefe: hinten z17–20 (hinter dem Glas z21), vorn z22–25 – nähere Videos immer vor weiter entfernten.
+        // NUR z-index, die Karten NIE im HTML umhängen: das baut die laufenden <video> neu auf -> Flackern
+        const order=cards.map((_,i)=>i).sort((a,b)=>cardZ[a]-cardZ[b]);
+        order.forEach((i,r)=>{ const zi=String((cardZ[i]>0 ? 22 : 17)+r); if(cards[i].style.zIndex!==zi) cards[i].style.zIndex=zi; });
       }
       // alle sichtbaren Videos lassen sich öffnen – auch während sie noch aus dem Glas gleiten (solange der Player zu ist und die
       // Fotos sie nicht verdrängen)
@@ -1642,7 +1709,6 @@
     //     RÜCKWÄRTS: ganz oben weiter nach oben scrollen -> dieselbe Blende, dann Sprung ans Ende (Würfel mit Kontakt);
     //     die Blende öffnet erst, wenn die Würfel-Szene ein frisches Bild hat (max. 4 s) ---
     const loopFade=document.getElementById('loopFade'), heartEl=document.getElementById('heart3d');
-    document.getElementById('otherSkills').addEventListener('click',e=>e.preventDefault());   // Ziel folgt später
     let wrapping=false, holdHeart=false, wrapT0=0, openT0=0, backAcc=0, backT=0;
     const BACK_PX=()=>1.2*innerHeight;               // so viel Über-Scrollen nach oben bis zur vollen Blende
     function pushBack(d){                            // d > 0 = nach oben über den Anfang hinaus
@@ -1783,7 +1849,7 @@
         openCard=c; busy=true; window.__vpOpen=true; lock(true);
         vpLabel.textContent=c.dataset.title||'video';
         const v=vv, full=c.dataset.full;
-        if(full && v.getAttribute('src')!==full){ v.poster=c.querySelector('video').poster; v.src=full; v.preload='auto'; prog.style.width='0%'; }
+        if(full && v.getAttribute('src')!==full){ v.poster=c.querySelector('video').poster; v.parentNode.style.background=`url("${v.poster}") center/cover`; v.src=full; v.preload='auto'; prog.style.width='0%'; }
         vp.classList.toggle('has-video', !!full);
         const T=targetRect();
         vp.style.transition='none'; vp.style.display='block'; place(cardRect(c),T);
@@ -1901,7 +1967,7 @@
     <p>Angaben gemäß § 5 DDG</p>
     <p>Name des Inhabers: Nils Rattke<br>
        Anschrift: Flemmingstraße 15, 04177 Leipzig<br>
-       E-Mail: <a href="mailto:nihanzo@web.de">nihanzo@web.de</a></p>
+       E-Mail: <a href="mailto:remoirart@gmail.com">remoirart@gmail.com</a></p>
     <p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Nils Rattke, Anschrift wie oben</p>
 
     <hr>
@@ -1909,7 +1975,7 @@
 
     <h2>1. Verantwortlicher</h2>
     <p>Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:</p>
-    <p>Nils Rattke<br>Flemmingstraße 15, 04177 Leipzig<br>E-Mail: <a href="mailto:nihanzo@web.de">nihanzo@web.de</a></p>
+    <p>Nils Rattke<br>Flemmingstraße 15, 04177 Leipzig<br>E-Mail: <a href="mailto:remoirart@gmail.com">remoirart@gmail.com</a></p>
 
     <h2>2. Überblick</h2>
     <p>Diese Website ist ein persönliches Portfolio. Sie kommt ohne Kontaktformular, Nutzerkonto, Newsletter, Werbung,
@@ -1983,11 +2049,68 @@
     <p class="lw__small" style="margin-top:26px">Stand: Oktober 2026</p>
   </div>
 </div>
+<!-- „other skills": Fenster rechts neben dem Link am Würfel (Inhalt aus dem Lebenslauf, ohne Adresse/Telefon/Arbeitgeber/Noten) -->
+<div class="legalWin skillsWin" id="skillsWin" role="dialog" aria-label="other skills" hidden>
+  <div class="lw__bar">
+    <div class="lw__lights">
+      <button type="button" class="lw__light lw__close" id="skillsClose" aria-label="close"><svg viewBox="0 0 6 6" aria-hidden="true"><path d="M.8.8l4.4 4.4M5.2.8L.8 5.2"/></svg></button>
+      <span class="lw__light lw__min" aria-hidden="true"></span>
+      <span class="lw__light lw__max" aria-hidden="true"></span>
+    </div>
+    <div class="lw__url" aria-hidden="true"><span>https://</span>remoir.art/skills</div>
+  </div>
+  <div class="lw__body" id="skillsBody" tabindex="0"><div class="sk" id="sk">
+    <h1>other skills</h1>
+    <p class="sk__sub">creative storyteller and video editor</p>
+    <section>
+      <h2>tools</h2>
+      <p class="sk__note">level from 0 to 100</p>
+      <div class="tl">
+        <div class="tl__ruler" aria-hidden="true"><i style="left:0%"></i><i style="left:20%"></i><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:100%"></i><b style="left:0%">0</b><b style="left:20%">20</b><b style="left:40%">40</b><b style="left:60%">60</b><b style="left:80%">80</b><b style="left:100%">100</b></div>
+        <span class="tl__tr" aria-hidden="true">v2</span><div class="tl__row" data-v="90"><div class="tl__clip" style="--v:90;--i:0"><span>premiere pro</span><span>90</span></div></div>
+        <span class="tl__tr" aria-hidden="true">v1</span><div class="tl__row" data-v="70"><div class="tl__clip" style="--v:70;--i:1"><span>photoshop</span><span>70</span></div></div>
+        <span class="tl__tr" aria-hidden="true">a2</span><div class="tl__row" data-v="90"><div class="tl__clip" style="--v:90;--i:2"><span>windows</span><span>90</span></div></div>
+        <span class="tl__tr" aria-hidden="true">a1</span><div class="tl__row" data-v="70"><div class="tl__clip" style="--v:70;--i:3"><span>cms</span><span>70</span></div></div>
+        <div class="tl__head" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="bin">also in the bin: <span>after effects</span><span>shopify</span><span>woocommerce</span><span>cloud systems</span></div>
+    </section>
+    <section>
+      <h2>range</h2>
+      <p class="sk__note">one petal is one skill, four fields</p>
+      <div class="fl">
+        <div class="fl__pic"><svg viewBox="0 0 240 240" aria-hidden="true"><g transform="translate(120 120) rotate(11.40)"><path data-k="0" style="--c:var(--c0);--i:0" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(27.21)"><path data-k="1" style="--c:var(--c0);--i:1" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(43.02)"><path data-k="2" style="--c:var(--c0);--i:2" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(58.83)"><path data-k="3" style="--c:var(--c0);--i:3" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(81.64)"><path data-k="4" style="--c:var(--c1);--i:4" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(97.45)"><path data-k="5" style="--c:var(--c1);--i:5" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(113.26)"><path data-k="6" style="--c:var(--c1);--i:6" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(129.07)"><path data-k="7" style="--c:var(--c1);--i:7" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(144.88)"><path data-k="8" style="--c:var(--c1);--i:8" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(167.69)"><path data-k="9" style="--c:var(--c2);--i:9" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(183.50)"><path data-k="10" style="--c:var(--c2);--i:10" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(199.31)"><path data-k="11" style="--c:var(--c2);--i:11" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(215.12)"><path data-k="12" style="--c:var(--c2);--i:12" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(230.93)"><path data-k="13" style="--c:var(--c2);--i:13" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(246.74)"><path data-k="14" style="--c:var(--c2);--i:14" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(269.55)"><path data-k="15" style="--c:var(--c3);--i:15" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(285.36)"><path data-k="16" style="--c:var(--c3);--i:16" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(301.17)"><path data-k="17" style="--c:var(--c3);--i:17" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(316.98)"><path data-k="18" style="--c:var(--c3);--i:18" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(332.79)"><path data-k="19" style="--c:var(--c3);--i:19" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(348.60)"><path data-k="20" style="--c:var(--c3);--i:20" d="M0 -42C11 -58 15 -104 0 -117C-15 -104 -11 -58 0 -42Z"/></g></svg><div class="fl__mid" id="skMid" aria-hidden="true"><b>21</b>skills</div></div>
+        <div class="fl__grp">
+          <div><h3 style="--c:var(--c0)">video &amp; story</h3><ul><li data-k="0">video editing</li><li data-k="1">storytelling</li><li data-k="2">client media</li><li data-k="3">social media</li></ul></div>
+          <div><h3 style="--c:var(--c1)">web &amp; systems</h3><ul><li data-k="4">web design</li><li data-k="5">backend care</li><li data-k="6">cms &amp; cloud systems</li><li data-k="7">shopify &amp; woocommerce</li><li data-k="8">cross-platform optimisation</li></ul></div>
+          <div><h3 style="--c:var(--c2)">clients</h3><ul><li data-k="9">client acquisition</li><li data-k="10">consulting &amp; support</li><li data-k="11">project planning</li><li data-k="12">sales &amp; contract talks</li><li data-k="13">real-time problem solving</li><li data-k="14">customer service</li></ul></div>
+          <div><h3 style="--c:var(--c3)">marketing &amp; operations</h3><ul><li data-k="15">marketing events &amp; strategy</li><li data-k="16">finding room to improve</li><li data-k="17">bookkeeping &amp; cash closing</li><li data-k="18">stock &amp; goods control</li><li data-k="19">customer records &amp; data care</li><li data-k="20">shipping &amp; gastronomy</li></ul></div>
+        </div>
+      </div>
+    </section>
+    <section class="duo">
+      <div>
+        <h2>english</h2>
+        <p class="sk__note">european scale, a1 to c2</p>
+        <div class="ga"><svg viewBox="0 -12 200 118" role="img" aria-label="english: b2 to c1"><path d="M20.0 96.6A80 80 0 0 1 30.0 59.2" fill="none" stroke="#4C6CAE" stroke-width="16"/><text x="3.4" y="76.1">a1</text><path d="M31.4 56.8A80 80 0 0 1 58.8 29.4" fill="none" stroke="#4C6CAE" stroke-width="16"/><text x="29.3" y="31.3">a2</text><path d="M61.2 28.0A80 80 0 0 1 98.6 18.0" fill="none" stroke="#4C6CAE" stroke-width="16"/><text x="74.1" y="5.4">b1</text><path d="M101.4 18.0A80 80 0 0 1 138.8 28.0" fill="none" stroke="#4C6CAE" stroke-width="16"/><text x="125.9" y="5.4">b2</text><path d="M141.2 29.4A80 80 0 0 1 168.6 56.8" fill="none" stroke="#9DB0D6" stroke-width="16"/><text x="170.7" y="31.3">c1</text><path d="M170.0 59.2A80 80 0 0 1 180.0 96.6" fill="none" stroke="#E4E9F3" stroke-width="16"/><text x="196.6" y="76.1">c2</text><g class="ndl"><path d="M97 98L100 34L103 98Z" fill="#8F3A24"/></g><circle cx="100" cy="98" r="6" fill="#8F3A24"/></svg><p>b2–c1, fluent</p></div>
+      </div>
+      <div>
+        <h2>path</h2>
+        <p class="sk__note">and still happy to learn</p>
+          <div class="yr__row"><span><b>2014–2017</b> creative assistant, video &amp; social media</span><div style="--a:0.00;--w:27.27;--i:0"></div></div>
+          <div class="yr__row"><span><b>2017–2021</b> b.a. media studies &amp; philosophy</span><div style="--a:27.27;--w:36.36;--i:1"></div></div>
+          <div class="yr__row"><span><b>2021–2025</b> web design &amp; video production</span><div style="--a:63.64;--w:36.36;--i:2"></div></div>
+          <div class="yr__ax" aria-hidden="true"><b style="left:0.00%">2014</b><b style="left:27.27%">2017</b><b style="left:63.64%">2021</b><b style="left:100.00%">2025</b></div>
+      </div>
+    </section>
+  </div></div>
+</div>
 <script>
-  /* ============ Legal notice: Fenster öffnen/schließen, ziehen (GSAP Draggable, erst beim ersten Bedarf geladen) ============ */
-  (function legalNotice(){
-    const link=document.getElementById('legalLink'), win=document.getElementById('legalWin'),
-          body=document.getElementById('legalBody'), close=document.getElementById('legalClose'), bar=win.querySelector('.lw__bar');
+  /* ============ Mac-Fenster (legal notice + other skills): öffnen/schließen, ziehen (GSAP Draggable, erst beim ersten Bedarf geladen) ============
+     opt.place() setzt die Startlage vor dem Öffnen, opt.origin = Ecke, aus der es wächst, opt.shown()/opt.hidden() = Zusatz */
+  function macWindow(id, link, opt){
+    const win=document.getElementById(id+'Win'), body=document.getElementById(id+'Body'), close=document.getElementById(id+'Close'),
+          bar=win.querySelector('.lw__bar');
     const load=(src)=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
     let ready=null, drag=null, open=false;
     const ensure=()=> ready || (ready=(window.gsap ? Promise.resolve() : load('js/vendor/gsap.min.js'))
@@ -1996,20 +2119,23 @@
     // Grenzen = Bildschirm (Fenster bleibt ganz sichtbar); x/y sind Verschiebungen ab der Startlage unten rechts
     const bounds=()=>{ const l=win.offsetLeft, t=win.offsetTop;
       return { minX:-l, maxX:innerWidth-l-win.offsetWidth, minY:-t, maxY:innerHeight-t-win.offsetHeight }; };
+    const front=()=>{ document.querySelectorAll('.legalWin').forEach(w=>{ w.style.zIndex = w===win ? '9001' : '9000'; }); };   // angeklicktes Fenster nach vorn
+    win.addEventListener('pointerdown', front);
     function show(e){
       if(e) e.preventDefault();
       ensure().then(()=>{
-        if(open) return; open=true; win.hidden=false; body.scrollTop=0;
+        front();
+        if(open) return; open=true; win.hidden=false; body.scrollTop=0; if(opt.place) opt.place(win); if(opt.shown) opt.shown();
         if(!drag) drag=Draggable.create(win,{ type:'x,y', trigger:bar, bounds:bounds(), zIndexBoost:false,
           onPress(){ this.applyBounds(bounds()); } })[0];
         gsap.killTweensOf(win);
-        gsap.fromTo(win,{ x:0, y:22, scale:.94, opacity:0, transformOrigin:'100% 100%' },
+        gsap.fromTo(win,{ x:0, y:22, scale:.94, opacity:0, transformOrigin:opt.origin },
                         { y:0, scale:1, opacity:1, duration:.35, ease:'power3.out', onComplete:()=>drag.update() });
         close.focus({ preventScroll:true });
-      }).catch(()=>{ win.hidden=false; open=true; });             // ohne GSAP: Fenster trotzdem zeigen (dann nicht ziehbar)
+      }).catch(()=>{ win.hidden=false; open=true; if(opt.place) opt.place(win); if(opt.shown) opt.shown(); });   // ohne GSAP: Fenster trotzdem zeigen (dann nicht ziehbar)
     }
     function hide(){
-      if(!open) return; open=false;
+      if(!open) return; open=false; if(opt.hidden) opt.hidden();
       if(!window.gsap){ win.hidden=true; return; }
       gsap.killTweensOf(win);
       gsap.to(win,{ scale:.94, opacity:0, duration:.2, ease:'power2.in', transformOrigin:'50% 50%', onComplete:()=>{ win.hidden=true; } });
@@ -2023,6 +2149,28 @@
     win.addEventListener('keydown', e=>{ if(e.key!=='Escape') e.stopPropagation(); });
     win.addEventListener('touchmove', e=>e.stopPropagation(), { passive:true });
     addEventListener('resize', ()=>{ if(open && drag){ drag.applyBounds(bounds()); } });
+  }
+  macWindow('legal', document.getElementById('legalLink'), { origin:'100% 100%' });
+  (function otherSkills(){
+    const link=document.getElementById('otherSkills'), sk=document.getElementById('sk'), mid=document.getElementById('skMid'), mid0=mid.innerHTML,
+          head=sk.querySelector('.tl__head i'), top=90;                       // top = höchster Wert, dort ruht der Abspielkopf
+    let litT=0;
+    macWindow('skills', link, { origin:'0% 50%',
+      // rechts neben dem Link, senkrecht auf seiner Höhe; wird es dort zu eng (< 340 px), an den rechten Fensterrand
+      place(win){ const r=link.getBoundingClientRect(), room=innerWidth-r.right-20-16, w=room>=340 ? Math.min(600,room) : Math.min(600,innerWidth-16),
+          h=Math.min(640, innerHeight-24), x=room>=340 ? r.right+20 : innerWidth-w-8;
+        win.style.width=w+'px'; win.style.height=h+'px'; win.style.left=Math.round(x)+'px';
+        win.style.top=Math.round(Math.max(12, Math.min(innerHeight-h-12, (r.top+r.bottom)/2-h/2)))+'px'; },
+      shown(){ sk.offsetWidth; sk.classList.add('on'); head.style.setProperty('--p',top); clearTimeout(litT); litT=setTimeout(()=>sk.classList.add('lit'),1500); },
+      hidden(){ clearTimeout(litT); setTimeout(()=>{ if(document.getElementById('skillsWin').hidden){ sk.classList.remove('on','lit','hov'); head.style.setProperty('--p',0); } },260); } });
+    // Timeline: Abspielkopf fährt ans Ende des überfahrenen Clips
+    sk.querySelectorAll('.tl__row').forEach(r=>{ r.addEventListener('pointerenter',()=>head.style.setProperty('--p',r.dataset.v));
+      r.addEventListener('pointerleave',()=>head.style.setProperty('--p',top)); });
+    // Blüte: Blatt <-> Listeneintrag heben sich gegenseitig hervor, Name steht in der Mitte
+    const hit=(k)=>{ sk.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit')); sk.classList.toggle('hov', k!=null);
+      if(k==null){ mid.innerHTML=mid0; return; }
+      sk.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.classList.add('hit')); mid.textContent=sk.querySelector(`li[data-k="${k}"]`).textContent; };
+    sk.querySelectorAll('[data-k]').forEach(e=>{ e.addEventListener('pointerenter',()=>hit(e.dataset.k)); e.addEventListener('pointerleave',()=>hit(null)); });
   })();
 </script>
 <script src="js/boxsack.js"></script>
