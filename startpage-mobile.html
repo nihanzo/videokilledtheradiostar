@@ -482,14 +482,13 @@
     <div class="photoGal" id="photoGal">
       <div class="pcard"><img data-src="assets/img/gallery/01.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/02.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/03.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/blumen.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/04.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/05.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/06.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/07.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/08.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/gebaeude.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glasfenster.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glas.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/09.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/10.webp" alt="" decoding="async" /></div>
     </div>
 
     <!-- Video-Player (öffnet vom vordersten Karussell-Video; Klick daneben schließt) -->
@@ -514,7 +513,7 @@
     </div>
     <div class="slidebox" id="box4">
       <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
-      <div class="sb-inner sb-text"><em class="sb-url">https://</em><span>Blender</span><span class="plus">+</span><span>Backend</span><span class="plus">+</span><span>AI Interface</span></div>
+      <div class="sb-inner sb-text"><em class="sb-url">https://</em><span>AI Workflow</span><span class="plus">+</span><span>AI Webdesign</span><span class="plus">+</span><span>Blender</span></div>
     </div>
 
     <!-- Schreib-Animation (1. Kreis links) -->
@@ -1001,7 +1000,7 @@
     const TIRE_GLASS=(-0.6+Math.sqrt(0.36+1.6*2/3))/0.8;   // tr, bei dem der Reifen 2/3 seines Wegs hat -> Glas kommt
     const GLASS_SPAN=3.2/GAL_VH;                   // Anflug + Umdrehung des Glases (in g)
     const CAR_SPAN=9.0/GAL_VH;                     // Karussell: eine volle Drehung über 9 Bildschirmhöhen (langsamer)
-    const PHO_SPAN=10.0/GAL_VH;                    // Foto-Galerie: 10 Bilder über 10 Bildschirmhöhen
+    const PHO_SPAN=10.0/GAL_VH;                    // Foto-Galerie: 9 Bilder über 10 Bildschirmhöhen
     const HRT_SPAN=16.0/GAL_VH;                    // Würfel-Szene: Objekte erscheinen + Kamerafahrt an ihnen vorbei bis zum Würfel
     const HRT_LEAD=0.2*PHO_SPAN;                   // davon überlappt: beginnt, während das letzte Foto verschwindet (ph 0.8..1)
     const LOOP_VH=1.6;                             // Endlos-Scroll: Weißblende nach dem Würfel, dann Sprung an den Anfang
@@ -1010,7 +1009,7 @@
     function loadHeart(){ if(heartLoaded) return; heartLoaded=true;
       const sc=document.createElement('script'); sc.type='module'; sc.src='js/heart.js'; document.body.appendChild(sc); }
     const photoGal=document.getElementById('photoGal'), pcards=[...photoGal.querySelectorAll('.pcard')];
-    const PAR=[1.5,1.332,1.5,1.5,1.5,1.5,1.783,1.777,1.48,1.48];   // Seitenverhältnisse der Fotos
+    const PAR=[1.5,1.332,1.5,1.5,1.5,1.5,1.5,1.5,1.48];   // Seitenverhältnisse der Fotos
     let photosLoaded=false;
     const cards=[...document.querySelectorAll('.vcard')];
     // versetzte, „willkürliche" Anordnung: Winkel°, Höhe (Anteil Loch-Halbhöhe), Größe, Radius

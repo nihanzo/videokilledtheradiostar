@@ -224,24 +224,10 @@
     text-align:left; padding-left:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .sb-text .plus{ font-size:calc((clamp(20px,2.7vw,40px) - 7pt) * .5); opacity:.85; }   /* halb so groß wie die Wörter (vorher fest ~11 px) */
 
-  /* Sound-Control: Equalizer unten rechts in der Ecke, senffarben (Balken schlagen nach oben aus) */
-  .eq{
-    position:fixed; right:20px; bottom:2px;   /* näher am Rand (vorher 10px) */
-    z-index:70; pointer-events:auto; cursor:none; padding:8px 10px;    /* Klick = Ton an/aus (Padding = Trefferfläche) */
-    display:flex; align-items:flex-end; gap:7px; height:56px;   /* 40px Balken + 2×8px Padding (border-box) */
-  }
-  .eq .bar{ width:7px; height:100%; background:#C8B796; border-radius:3.5px; opacity:.95;
-    transform-origin:50% 100%; transform:scaleY(.6); will-change:transform;
-    animation:eqb 780ms ease-in-out infinite alternate; }
-  .eq .bar:nth-child(1){ animation-duration:620ms; }
-  .eq .bar:nth-child(2){ animation-duration:900ms; }
-  .eq .bar:nth-child(3){ animation-duration:520ms; }
-  .eq .bar:nth-child(4){ animation-duration:1020ms; }
-  .eq .bar:nth-child(5){ animation-duration:700ms; }
-  .eq .bar:nth-child(6){ animation-duration:860ms; }
-  /* transform statt height: vorher erzwang der Equalizer in JEDEM Frame ein Layout der ganzen Seite */
-  @keyframes eqb{ from{ transform:scaleY(.16); } to{ transform:scaleY(1); } }
-  .eq.muted .bar{ animation:none; transform:scaleY(.16); opacity:.45; }
+  /* Ton an/aus unten rechts: gespiegelte Schallwelle in Senftönen (Leinwand, Skript eqWave); an = lebt, aus = ruhige Linie */
+  .eq{ position:fixed; right:8px; bottom:0; z-index:70; pointer-events:auto; cursor:none; width:132px; height:56px; padding:4px 6px; box-sizing:border-box; }
+  .eq canvas{ width:100%; height:100%; display:block; transition:opacity .4s ease; }
+  .eq.muted canvas{ opacity:.85; }
   /* Karussell: vorderstes Video anklickbar (Hover „open" weiß) -> Player; außerhalb Hover „close" schwarz */
   /* jede sichtbare Karte fängt die Maus ab (sonst ging ein Klick durch eine nicht anklickbare vordere Karte an die dahinter);
      öffnen lassen sich alle Karten, die ganz aus dem Glas sind (.front) */
@@ -660,14 +646,13 @@
     <div class="photoGal" id="photoGal">
       <div class="pcard"><img data-src="assets/img/gallery/01.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/02.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/03.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/blumen.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/04.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/05.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/06.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/07.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/08.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/gebaeude.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glasfenster.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glas.webp" alt="" decoding="async" /></div>
       <div class="pcard"><img data-src="assets/img/gallery/09.webp" alt="" decoding="async" /></div>
-      <div class="pcard"><img data-src="assets/img/gallery/10.webp" alt="" decoding="async" /></div>
     </div>
 
     <!-- Video-Player (öffnet vom vordersten Karussell-Video; Klick daneben schließt) -->
@@ -710,7 +695,7 @@
     </div>
     <div class="slidebox" id="box4">
       <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
-      <div class="sb-inner sb-text"><em class="sb-url">https://remoir.art</em><span>Blender</span><span class="plus">+</span><span>Backend</span><span class="plus">+</span><span>AI Interface</span></div>
+      <div class="sb-inner sb-text"><em class="sb-url">https://remoir.art</em><span>AI Workflow</span><span class="plus">+</span><span>AI Webdesign</span><span class="plus">+</span><span>Blender</span></div>
     </div>
 
     <!-- Schreib-Animation (1. Kreis links) -->
@@ -771,10 +756,9 @@
       <img class="bag__body"  id="bagBody"  src="assets/img/boxsack.webp"       alt="" />
     </div>
 
-    <!-- Ton-an/aus: Equalizer unten rechts (senf) – Klick schaltet ALLE Sounds (Web-Audio + Videos) -->
+    <!-- Ton-an/aus: Schallwelle unten rechts (Senftöne) – Klick schaltet ALLE Sounds (Web-Audio + Videos) -->
     <div class="eq" id="eq" role="button" aria-label="Ton an/aus" aria-pressed="false">
-      <span class="bar"></span><span class="bar"></span><span class="bar"></span>
-      <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+      <canvas id="eqCv" width="360" height="144"></canvas>
     </div>
   </div>
 
@@ -1109,6 +1093,39 @@
   /* ---- Ton an/aus: NUR über den Equalizer oben (kein Hover-Label mehr am Cursor) ----
      Aus = master-Gain 0 UND AudioContext angehalten (nichts läuft weiter/startet neu) UND alle <video> stumm. */
   const eq = document.getElementById('eq');
+  // Schallwelle: vier Ebenen aus weichen Hügeln, links/rechts und oben/unten gespiegelt, überlagern sich leuchtend; ~30 Bilder/s,
+  // ohne Ton läuft sie in eine dünne Linie aus und die Schleife hält an
+  const eqWave = (function(){
+    const cv=document.getElementById('eqCv'), x=cv.getContext('2d'), W=360, H=144, M=H/2, C=W/2;
+    // [Farbe, Hügel: Lage 0 (Mitte)..1 (Rand), Breite, Höhe 0..1, Tempo, Phase]
+    const LAY=[['#6E5518',[[.80,.07,.62,1.1,0],[.90,.03,.2,1.7,2]]],
+               ['#987931',[[.60,.10,.40,1.5,1],[.46,.07,.28,1.9,3],[.74,.06,.18,2.3,.5]]],
+               ['#A8956A',[[.43,.05,.46,2.1,2],[.33,.04,.26,2.6,4],[.79,.05,.15,1.4,1]]],
+               ['#D7A22F',[[.20,.05,.96,1.7,.6],[.115,.035,.46,2.4,2.2],[0,.03,.4,2.9,1.2]]]];
+    const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let a=1, run=false, last=0;
+    function draw(ts){
+      const s=ts/1000; x.clearRect(0,0,W,H); x.globalCompositeOperation='screen';
+      for(const [col,hs] of LAY){
+        const h=hs.map(([p,w,g,f,ph])=>[p,w,g*(.42+.58*Math.abs(Math.sin(s*f+ph)))*a]), top=[];
+        for(let i=0;i<=60;i++){ const u=i/60; let y=0; for(const [p,w,g] of h) y+=g*Math.exp(-((u-p)**2)/(2*w*w)); top.push(Math.min(1,y)*(M-4)*(1-u**7)+1.2*(1-u*u)); }
+        x.beginPath(); x.moveTo(0,M);
+        for(let i=60;i>=0;i--) x.lineTo(C-i/60*C, M-top[i]); for(let i=0;i<=60;i++) x.lineTo(C+i/60*C, M-top[i]);
+        for(let i=60;i>=0;i--) x.lineTo(C+i/60*C, M+top[i]); for(let i=0;i<=60;i++) x.lineTo(C-i/60*C, M+top[i]);
+        x.closePath(); x.fillStyle=col; x.fill();
+      }
+      // helle Mittellinie
+      x.globalCompositeOperation='source-over'; const g=x.createLinearGradient(0,0,W,0);
+      g.addColorStop(0,'rgba(200,183,150,0)'); g.addColorStop(.12,'#C8B796'); g.addColorStop(.5,'#F6E7B4'); g.addColorStop(.88,'#C8B796'); g.addColorStop(1,'rgba(200,183,150,0)');
+      x.fillStyle=g; x.beginPath(); x.ellipse(C,M,C,4.6-.6*a,0,0,7); x.fill();
+    }
+    function frame(ts){
+      if(ts-last>=30){ last=ts; const z=muted?0:1; a+=(z-a)*.16; if(Math.abs(z-a)<.006) a=z; draw(still?900:ts); if((muted && a===0) || (still && a===z)){ run=false; return; } }
+      requestAnimationFrame(frame);
+    }
+    return ()=>{ if(!run){ run=true; requestAnimationFrame(frame); } };
+  })();
+  eqWave();
   function setMute(m){
     muted = m;
     if(master) master.gain.value = muted ? 0 : 0.9;
@@ -1116,6 +1133,7 @@
     document.querySelectorAll('video').forEach(v=>{ if(!v.closest('.vcard')) v.muted = muted; });   // Karussell-Schleifen bleiben stumm (sonst kein Autoplay)
     eq.classList.toggle('muted', muted);
     eq.setAttribute('aria-pressed', String(muted));
+    eqWave();
   }
   window.__isMuted = ()=>muted;
   // Ton-Wahl von der Ladeseite (loader.html -> hier, Vorhang-Intro ist Teil dieser Seite), sessionStorage 'nihanzo-sound' = 'on' | 'off'
@@ -1263,7 +1281,7 @@
     const TIRE_GLASS=(-0.6+Math.sqrt(0.36+1.6*2/3))/0.8;   // tr, bei dem der Reifen 2/3 seines Wegs hat -> Glas kommt
     const GLASS_SPAN=3.2/GAL_VH;                   // Anflug + Umdrehung des Glases (in g)
     const CAR_SPAN=9.0/GAL_VH;                     // Karussell: eine volle Drehung über 9 Bildschirmhöhen (langsamer)
-    const PHO_SPAN=10.0/GAL_VH;                    // Foto-Galerie: 10 Bilder über 10 Bildschirmhöhen
+    const PHO_SPAN=10.0/GAL_VH;                    // Foto-Galerie: 9 Bilder über 10 Bildschirmhöhen
     const HRT_SPAN=12.0/GAL_VH;                    // Würfel-Szene: Objekte erscheinen + Kamerafahrt an ihnen vorbei bis zum Würfel (vorher 16)
     const HRT_LEAD=0.2*PHO_SPAN;                   // davon überlappt: beginnt, während das letzte Foto verschwindet (ph 0.8..1)
     const LOOP_VH=1.6;                             // Endlos-Scroll: Weißblende nach dem Würfel, dann Sprung an den Anfang
@@ -1273,7 +1291,7 @@
     function loadHeart(){ if(heartLoaded) return; heartLoaded=true;
       const sc=document.createElement('script'); sc.type='module'; sc.src='js/heart.js'; document.body.appendChild(sc); }
     const photoGal=document.getElementById('photoGal'), pcards=[...photoGal.querySelectorAll('.pcard')];
-    const PAR=[1.5,1.332,1.5,1.5,1.5,1.5,1.783,1.777,1.48,1.48];   // Seitenverhältnisse der Fotos
+    const PAR=[1.5,1.332,1.5,1.5,1.5,1.5,1.5,1.5,1.48];   // Seitenverhältnisse der Fotos
     let photosLoaded=false;
     const cards=[...document.querySelectorAll('.vcard')], cardVids=cards.map(c=>c.querySelector('video'));
     let cardVidsLoaded=false, cardPlaying=-1, cardTry=0, cardDenied=false;
