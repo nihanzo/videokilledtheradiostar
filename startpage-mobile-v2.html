@@ -1,0 +1,2383 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#ffffff" />
+<!-- Schrift: eigene „Nihanzo Grotesk“ (assets/fonts/nihanzo, nach dem Stil des Musterbilds gezeichnet: sehr fett,
+     weiche Ecken, enge Laufweite; nur Kleinbuchstaben, Ziffern und Satzzeichen – Großbuchstaben zeigen die Kleinbuchstaben) -->
+<!-- HANDY-STARTSEITE, VERSION 2 (2026-12-02): eigene Seite, Grundlage = startpage.html (480177c). Alles Handy-Eigene steht
+     (1) im CSS-Block „HANDY V2“ am Ende des <style>, nach Szenen nummeriert, (2) in den Skripten hinter „V2:“,
+     (3) in js/heart-mobile-v2.js (Würfel-Szene). startpage.html, startpage-mobile.html (= Version 1) und js/device.js sind unberührt. -->
+<link rel="icon" href="data:," />   <!-- kein favicon.ico-Abruf (sonst 404) -->
+<link rel="preload" href="assets/fonts/nihanzo/NihanzoGrotesk.ttf?v=4" as="font" type="font/ttf" crossorigin />
+<!-- SCROLL-Rahmen im Vorhang: Turret Road 300 (eckige 2000er-Blockschrift, dünn) -->
+<!-- lokal statt Google Fonts (keine IP-Übermittlung an Google, DSGVO) -->
+<link rel="preload" href="assets/fonts/turret-road/TurretRoad-Light-latin.woff2" as="font" type="font/woff2" crossorigin />
+<style>@font-face{ font-family:'Turret Road'; font-style:normal; font-weight:300; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Light-latin.woff2') format('woff2'); }
+  @font-face{ font-family:'Turret Road'; font-style:normal; font-weight:400; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Regular-latin.woff2') format('woff2'); }
+  @font-face{ font-family:'Turret Road'; font-style:normal; font-weight:700; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Bold-latin.woff2') format('woff2'); }</style>
+<title>nihanzo — startseite (handy)</title>
+<!-- Hintergrund-Varianten: Standard = Glas-Foto (warm) in der Mitte; ?bg=grau (Glas-Foto blau-grau) · ?bg=senf (Senf-Verlauf) · ?bg=kugeln (Kugel-Tunnel, voll) -->
+<script>{ const b = new URLSearchParams(location.search).get('bg'); if(['senf','kugeln','grau'].includes(b)) document.documentElement.classList.add('bg-'+b); }</script>
+<!--
+  STARTSEITE (Prototyp v1) — Beginn des Endlos-Scrolls
+  Aufbau (fixe Bühne, bleibt den ganzen Scroll über bestehen):
+   - Kissen-Ring (cushion-ring) rahmt die Mitte
+   - Ecken: Marmor (oben-links), Statue (unten-links, bündig unten), Gebäude (oben-rechts)
+   - Mitte: Fahrradkette, Kamera im größten Kettenglied (Wand-Hover, Dizzy-Filter, Kissen-Aufblasen entfernt)
+   - 1. Kreis (links): Schreib-Animation "enjoy your scroll" (Nihanzo Grotesk, Altrosa) + Klick-Sound
+   - 2. Kreis (in der Kette): kleines Kamera-Bild
+-->
+<style>
+  @font-face{ font-family:'Nihanzo Grotesk'; src:url('assets/fonts/nihanzo/NihanzoGrotesk.ttf?v=4') format('truetype');
+    font-weight:100 900; font-display:swap; }   /* eine Stärke für alle Gewichte -> kein künstliches Fettmachen */
+  :root{
+    --accent:#7A3524;   /* alle Schrift der Startseite = Rosenfarbe (außer Vorhang: sinc · moir, video, Kicker, SCROLL-Rahmen) */
+    --font:'Nihanzo Grotesk',system-ui,sans-serif;
+    --center:#ECE6EA;   /* einfarbig, hell – kein dunkleres Lila */
+    /* sichtbare Blumenbreite links (75 % der früheren linken Kissenbreite) + Gebäudebreite oben rechts */
+    --flowIn: max(80px, 0.75 * (50vw - 0.36 * max(100vw, 177.78vh)));
+    /* Häuser oben (frame-houses.webp, 180° gedreht): tiefste Spitze (Kuppel-Turm) ragt 105 % so tief herein wie früher
+       der höchste Berg (Bergbild 3400×362 in derselben Breite) */
+    --flowDip: 9.5vh; --flowDipT: 11vh;
+    --topW: calc(100vw - var(--flowIn) + var(--flowDipT));
+    --topReach: calc(var(--topW) * 362 / 3400 * 1.05);
+    --bldW: clamp(220px,28vw,520px);
+    --statW: clamp(270px,30.6vw,540px);   /* Statue unten links (10 % kleiner als die frühere 34vw-Fassung) */
+    --madW: clamp(114px,11.4vw,209px);    /* Madonna unten rechts */
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; overscroll-behavior:none; }
+  html, html *{ cursor:none !important; }   /* System-Mauszeiger nirgends (nur die springende Figur #cursor) */   /* kein Gummiband am Seitenrand (Mac-Trackpad: Seite rutscht sonst kurz mit), kein Wischen zur vorigen Seite */
+  body{
+    background:#efe9ee; font-family:var(--font); font-weight:800; text-transform:lowercase;   /* alles klein */
+    overflow-x:hidden; cursor:none;
+  }
+
+  /* ---- fixe Bühne: bleibt über den ganzen Endlos-Scroll ---- */
+  /* KEIN 3D-Kontext mehr: der Ketten-Durchflug ist ein 2D-Zoom ums Kettenloch (optisch identisch, viel billiger) */
+  .stage{ position:fixed; inset:0; z-index:1; overflow:hidden; }
+
+  /* Kissen-Ring (rahmt das Loch). Wrap deckt den Viewport (cover) und
+     hält die Loch-Geometrie stabil, egal welches Seitenverhältnis. */
+  .ringWrap{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:max(100vw, 177.78vh); aspect-ratio:2000 / 1125;
+    z-index:27; pointer-events:none;
+  }
+  .ring{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  /* Rahmen (ersetzt den Kissen-Ring): bündig an den Rändern. Oben/unten vorerst komplettes Bild in voller Breite.
+     Blumen links: ragen ~75 % der bisherigen linken Kissenbreite herein (Ring-Innenkante ~0.14·Ringbreite) */
+  .frame{ position:absolute; z-index:27; pointer-events:none; user-select:none; display:block; }
+  /* oben/unten beginnen erst im Blumenbereich: tiefste Einbuchtung der Blumen-Kante (oben 9.45vh, unten 8vh) + ~1.5vh Überlappung */
+  /* Häuser hängen kopfüber herein: Ausschnitt 2048×360 (Dächer/Türme), Unterkante = tiefste Turmspitze bei --topReach,
+     der Rest liegt oberhalb des Bildschirms */
+  .frame--top{ top:calc(var(--topReach) - var(--topW) * 360 / 2048); left:calc(var(--flowIn) - var(--flowDipT)); width:var(--topW); height:auto; }
+  .frame--bottom{ bottom:0; left:calc(var(--flowIn) - var(--flowDip)); width:calc(100vw - var(--flowIn) + var(--flowDip)); height:auto; }
+  .frame--left{ top:0; left:0; height:100vh; width:auto; z-index:28;
+    transform:translateX(calc(-100% + 0.9 * var(--flowIn))); }   /* 10 % der sichtbaren Breite weiter links (Rest bleibt an --flowIn) */
+  /* Loch-Inneres (Ellipse) – Prozentwerte relativ zum Ring = exakt am Loch */
+  /* Ein durchgehender Hintergrund bis unter die Kissen (Rand kaschieren die Kissen) */
+  .core{
+    position:absolute; inset:0; overflow:hidden; z-index:10;
+    background:var(--center);
+    pointer-events:auto;
+  }
+  /* Hintergrund (Standard): Glas-Foto (bg-glas.webp, 90° nach links gedreht), 65 % Deckkraft, von den Rahmenbildern
+     überlappt: oben bis zur höchsten Lücke der kopfüber hängenden Häuser, links bis zur tiefsten Blumen-Einbuchtung,
+     unten bis in den deckenden Teil der Bronze (93 %); rechts bis zum Rand. Nur hier definiert (die Würfel-Szene baut es nicht mehr nach); #bgWhite blendet es am Galerie-Ende weg */
+  .bgPic{ position:absolute; pointer-events:none; opacity:.65;   /* vorher .75 */
+    left:calc(var(--flowIn) - var(--flowDip)); right:0;
+    top:calc(var(--topReach) * 0.2);   /* höchste Lücke zwischen den kopfüber hängenden Häusern (gemessen ≈ 21 %) */
+    bottom:calc((100vw - var(--flowIn) + var(--flowDip)) * 346 / 3800 * 0.93);
+    background:url(assets/img/bg-glas.webp) center / cover no-repeat; overflow:hidden; }
+  /* leichte Film-Körnung über dem Senf-Bild (grain.webp = nahtlose 320er-Kachel, helle + dunkle Körner mit Alpha);
+     springt 5× pro Sekunde an eine andere Stelle (nur transform -> kein Neuzeichnen) */
+  .bgPic::after{ content:''; position:absolute; inset:-160px; pointer-events:none; opacity:.26;
+    background:url(assets/img/grain.webp) 0 0 / 160px 160px repeat; will-change:transform;
+    animation:grain 1.6s steps(1,end) infinite; }
+  @keyframes grain{ 0%{transform:translate(0,0)} 12.5%{transform:translate(-61px,37px)} 25%{transform:translate(43px,-89px)}
+    37.5%{transform:translate(-103px,-17px)} 50%{transform:translate(71px,113px)} 62.5%{transform:translate(-29px,-131px)}
+    75%{transform:translate(127px,53px)} 87.5%{transform:translate(-83px,97px)} }
+  @media (prefers-reduced-motion:reduce){ .bgPic::after{ animation:none; } }
+  .bgWhite{ position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  /* Varianten füllen den ganzen Schirm */
+  .core::before{ content:''; position:absolute; inset:0; pointer-events:none; }
+  .bg-senf .bgPic, .bg-kugeln .bgPic{ display:none; }
+  .bg-grau .bgPic{ background-image:url(assets/img/bg-glas-grau.webp); }   /* gleiche Fläche/Deckkraft, blau-graues Original */
+  .bg-kugeln .core::before{ background:url(assets/img/bg-kugeln.webp) center / cover no-repeat; opacity:.25; }
+  /* Version 2 (?bg=senf): Senf #D7AE47 rechts ~50 % -> links ins Weiße, mit helleren Wolken (bg-senf.webp 2048², deckend) */
+  .bg-senf .core::before{ background:url(assets/img/bg-senf.webp) 0 0 / 100% 100% no-repeat; opacity:1; }   /* gestreckt: rechts immer Senf, links Weiß */
+
+  /* Kette – fliegt per Zoom ums Kettenloch Richtung Bildschirm (über den Kissen); Kamera wächst gleichzeitig mit */
+  .chainWrap{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    /* Layout 2.5× so groß wie die sichtbare Kette, per JS auf 1/2.5 verkleinert: Chrome rastert will-change-Ebenen
+       mind. in Layoutgröße -> die Kette bleibt beim Heranzoomen bis ~2.5× scharf (4K-Bild, ohne Kosten pro Frame) */
+    width:calc(clamp(291.6px,33.21vw,591.3px) * 2.5); aspect-ratio:819 / 534; z-index:45; pointer-events:none;   /* sichtbar 2 × 10 % kleiner als 41vw */
+    will-change:transform;
+  }
+  /* chain-fly.webp = chain-trim (819×534) + 48px Rand mit EINGEBACKENEM Schatten/Kontrast (vorher CSS-filter:
+     der musste beim Heranzoomen bis 22× jedes Mal über den ganzen Schirm neu weichgezeichnet werden -> Ruckeln).
+     Negativer Rand -> die Kette selbst liegt exakt wie vorher in der Box (CHX/CHY unverändert). */
+  .chain{ position:absolute; left:-5.861%; top:-8.989%; width:111.722%; height:117.978%; display:block; }
+
+  /* 1. Kreis (links): Schreib-Animation – einzeilig, endet am Ketten-Anfang */
+  .typer{
+    position:fixed; right:71%; top:50%; transform:translateY(-50%);
+    z-index:16; text-align:right; white-space:nowrap; pointer-events:none;
+    font-family:var(--font); color:var(--accent);
+    font-size:clamp(16px,2vw,32px); letter-spacing:.02em;
+    text-shadow:0 1px 2px rgba(255,255,255,.55);
+  }
+  .typer .caret{ display:inline-block; width:.5ch; margin-left:.02em;
+    background:var(--accent); animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* Kamera (PXL) – eigenes Element, per Scroll gesteuert (Anflug + Linsen-Zoom).
+     z44 = HINTER der Kette (z45), aber über Kissen/Ecken -> Kette im Vordergrund, Kamera im Loch dahinter */
+  .camera{
+    /* camera-fly.webp = camera-pxl-trim (951×757) + 80px Rand mit eingebackenem Schatten (kein CSS-filter mehr);
+       Breite ×1111/951 -> die Kamera selbst ist so groß wie vorher; LENS im JS auf das neue Bild umgerechnet */
+    position:absolute; left:0; top:0; width:calc(46vw * 1.16824); max-width:1004.7px;
+    transform-origin:0 0; z-index:44; pointer-events:none;
+    will-change:transform;
+  }
+
+  /* Video-Fläche: von den Blumen (linke Kante unter der tiefsten Blumen-Einbuchtung, wie der Bronze-Rahmen)
+     bis zum rechten Knick des Gebäudes (dort beginnt seine Unterkante: 72,1 % Breite, 81 % Höhe); oben/unten volle Höhe unter
+     Bergen/Bronze. Rechteckiger Clip -> das Video gleitet beim Rausfahren hinter den Blumen weg. */
+  .holeVideo{
+    position:absolute; top:0; bottom:0; z-index:27; overflow:hidden;
+    left:calc(var(--flowIn) - var(--flowDip)); right:calc(0.279 * var(--bldW));
+    pointer-events:none;   /* lag unsichtbar über den Karussell-Videos und fing Hover/Klick ab; .videoPlayer.show schaltet selbst wieder ein */
+  }
+  .videoPlayer{
+    position:absolute; inset:0; opacity:0; pointer-events:none;
+    background:#0d0d0f; cursor:none; will-change:transform;
+  }
+  .videoPlayer.show{ pointer-events:auto; }
+  .videoPlayer video{ width:100%; height:100%; object-fit:cover; display:block; }
+  .videoPlayer .placeholder{ position:absolute; inset:0; display:grid; place-items:center; place-content:center; gap:12px;
+    color:var(--accent); font-family:var(--font); letter-spacing:.03em; text-transform:lowercase;
+    background:radial-gradient(120% 120% at 50% 30%,#26262b,#0d0d0f); }
+  .videoPlayer .placeholder .play{ width:64px; height:64px; border-radius:50%;
+    border:2px solid rgba(244,244,225,.7); display:grid; place-items:center; }
+  .videoPlayer .placeholder .play::after{ content:''; border-left:16px solid #f4f4e1;
+    border-top:10px solid transparent; border-bottom:10px solid transparent; margin-left:4px; }
+  .videoPlayer .placeholder small{ font-size:12px; opacity:.7; }
+
+  /* ---- Galerie: freigestelltes Motiv, Original + Skizze EXAKT deckungsgleich (869x1300) ---- */
+  .centerpic{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.85);   /* 15 % kleiner (= FIG im JS) */
+    z-index:17; pointer-events:none; opacity:0;      /* unter dem Ring (z27) -> hinter den Kissen */
+    height:clamp(340px,64vh,780px); aspect-ratio:822/1300; }
+  .centerpic .cp{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
+    display:block; }                             /* kein Schatten (sonst erscheint er beim Skizzen-Hover) */
+  .cp--sketch{ clip-path:inset(0 100% 0 0); }    /* JS enthüllt das Skizzen-Band unter den Kästen */
+
+  /* Läufer (Daumenkino 8x8 = 64 Frames): sitzt -> steht auf -> rennt nach links raus.
+     Größe & Position setzt JS (deckungsgleich zur sitzenden Skulptur, Frame-0-Schwerpunkt). */
+  .runner{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:clamp(323px,62.9vh,765px); aspect-ratio:1;   /* 15 % kleiner, deckungsgleich zur Figur */
+    z-index:21; pointer-events:none; opacity:0;
+    background:url('assets/img/runner-sheet-4x4.webp') 0% 0% / 400% 400% no-repeat; }
+
+  /* Reifen: fährt zwischen Läufer und Glas INNEN an der rechten Kante der linken Glas-Ellipse hinunter (Position per JS,
+     Perspektive bleibt, keine Drehung); kommt hinter den Bergen hervor und verschwindet hinter Bronze/Blumen.
+     Rollen = freigestelltes Firefly-Video als Bildfolge (7×7 Raster, 49 Bilder), Bild folgt dem zurückgelegten Weg */
+  .tire{ position:fixed; left:0; top:0; z-index:17; pointer-events:none; visibility:hidden;
+    height:clamp(90px,13vh,170px); aspect-ratio:289/340; will-change:transform;
+    background:url('assets/img/reifen-roll.webp') 0% 0% / 700% 700% no-repeat; }
+
+  /* ---- Gleitende TRANSPARENTE Kästen (nahtloser Zug rechts -> links) ---- */
+  /* der Kasten selbst ist nur ein Fenster (Hover) + Beschriftung (weiße Karte) + Faden */
+  .slidebox{ position:fixed; left:0; top:50%; transform:translate(120vw,-50%);
+    z-index:26; pointer-events:none; will-change:transform; }  /* kommen rechts hinter den Kissen hervor */
+  .slidebox .thread{ position:absolute; left:0; top:25%; height:50%; width:auto;
+    transform:translateX(-50%); display:block; }  /* Seil als Trenner: halbe Kastenhöhe, mittig */
+  #box1 .thread{ display:none; }                 /* erster Kasten: kein Faden am Zug-Anfang */
+  /* Beschriftung sitzt auf einer weißen Karte mit runden Ecken */
+  .sb-inner{ position:absolute; left:50%; transform:translate(-50%,-50%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px; text-align:center; white-space:nowrap; }
+  /* Beschriftung wandert unterschiedlich hoch: erst Beine, dann Mitte, dann oben */
+  #box1 .sb-inner{ top:70%; }
+  #box2 .sb-inner{ top:74%; }
+  #box3 .sb-inner{ top:50%; }
+  #box4 .sb-inner{ top:22%; }
+  .sb-img{ height:clamp(190px,32vh,380px); width:auto; display:block; }
+  .sb-cap, .sb-text span{ font-family:var(--font); color:var(--accent);
+    letter-spacing:.02em; line-height:1.08; }
+  /* Wort-Boxen sehen aus wie ein macOS-Fenster (Titelleiste + Ampel-Punkte) */
+  .sb-text{ background:#fdfdfd; border-radius:11px; padding:36px 26px 18px; gap:4px;
+    box-shadow:0 14px 34px rgba(0,0,0,.20); border:1px solid rgba(0,0,0,.10); overflow:hidden; }
+  .sb-text::before{ content:''; position:absolute; top:0; left:0; right:0; height:27px;
+    background:#e9e9ec; border-bottom:1px solid rgba(0,0,0,.09); }
+  .sb-text::after{ content:''; position:absolute; top:9.5px; left:13px;
+    width:9px; height:9px; border-radius:50%; background:#ff5f57;
+    box-shadow:15px 0 0 #febc2e, 30px 0 0 #28c840; }
+  .sb-cap{ font-size:clamp(16px,2.1vw,30px);      /* Untertitel zentriert unter dem Bild */
+    background:rgba(255,255,255,.96); border-radius:9px; padding:4px 13px; }
+  .sb-text span{ font-size:calc(clamp(20px,2.7vw,40px) - 7pt); }   /* 3 × 2pt, dann nochmal 1pt kleiner */
+  /* kleine URL-Leiste in der Titelleiste */
+  .sb-url{ position:absolute; top:5px; left:58px; right:12px; height:17px; z-index:1;
+    background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:5px;
+    font:800 10px/17px var(--font); font-style:normal; color:var(--accent);
+    text-align:left; padding-left:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sb-text .plus{ font-size:calc((clamp(20px,2.7vw,40px) - 7pt) * .5); opacity:.85; }   /* halb so groß wie die Wörter (vorher fest ~11 px) */
+
+  /* Ton an/aus unten rechts: gespiegelte Schallwelle in Senftönen (Leinwand, Skript eqWave); an = lebt, aus = ruhige Linie */
+  .eq{ position:fixed; right:8px; bottom:0; z-index:70; pointer-events:auto; cursor:none; width:132px; height:56px; padding:4px 6px; box-sizing:border-box; }
+  .eq canvas{ width:100%; height:100%; display:block; transition:opacity .4s ease; }
+  .eq.muted canvas{ opacity:.85; }
+  /* Karussell: vorderstes Video anklickbar (Hover „open" weiß) -> Player; außerhalb Hover „close" schwarz */
+  /* jede sichtbare Karte fängt die Maus ab (sonst ging ein Klick durch eine nicht anklickbare vordere Karte an die dahinter);
+     öffnen lassen sich alle Karten, die ganz aus dem Glas sind (.front) */
+  /* „open"/„close" am Cursor = wie die Beschriftung am Fortschrittsbalken (weißes Kästchen, 12 px, Rosenfarbe) */
+  .hoverLbl{ position:fixed; left:0; top:0; z-index:9998; pointer-events:none; opacity:0; transition:opacity .18s ease;
+    font-family:var(--font); font-size:12px; letter-spacing:.03em; text-transform:lowercase; color:var(--accent);
+    background:#fff; border-radius:5px; padding:3px 7px; }
+  .vpCatch{ position:fixed; inset:0; z-index:26; display:none; cursor:none;
+    background:rgba(236,230,234,0); transition:background .45s ease; }
+  .vpCatch.on{ display:block; background:rgba(236,230,234,.55); }
+  /* Video-Player (nach arnaudrocca.fr/projects/panamaera, 15 % kleiner): ~61 % der Fensterbreite, 16:9, mittig, schmaler
+     blaugrauer Rand (#61708F); Bedienelemente weiß: unten Play/Pause · Fortschrittslinie (Rot der Seite) · Ton; pausiert:
+     Kreis mit Play-Dreieck; oben rechts X.
+     Maße der Bedienelemente in em – font-size setzt das Skript proportional zur Breite (16 px bei 1031 px wie die Vorlage) */
+  .vplayer{ position:fixed; left:0; top:0; z-index:26; display:none; overflow:hidden; box-sizing:border-box;
+    background:transparent; transform-origin:0 0; cursor:none;
+    transition:transform .6s cubic-bezier(.2,.8,.2,1); }   /* nichts ums Bild: kein Rahmen, kein Schatten, keine Kante */
+  .vplayer *{ cursor:none; }
+  .vplayer .vpMedia{ position:absolute; inset:var(--vpB,0px); overflow:hidden; background:transparent; }
+  /* cover statt contain: alle Videos sind 16:9 -> füllt exakt, kein schwarzer Haarstrich durch Rundung an den Kanten */
+  .vplayer video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:transparent; }
+  .vplayer video{ opacity:0; transition:opacity .35s ease; } .vplayer.ready video{ opacity:1; }   /* Film blendet über das Bild der Karte (#vpSnap) */
+  .vplayer #vpSnap{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .vplayer.moving .vpBig{ opacity:0 !important; transition:none !important; }   /* beim Auf-/Zugehen keine dunkle Pause-Ebene -> kein Schimmer */
+  .vplayer.has-video .vph{ display:none; }
+  .vplayer button{ appearance:none; -webkit-appearance:none; border:0; background:none; padding:0; margin:0; color:#fff; }
+  .vplayer svg{ display:block; width:100%; height:100%; fill:currentColor; }
+  .vplayer .vpBig{ position:absolute; inset:0; display:grid; place-items:center; background:rgba(26,18,15,.35);
+    opacity:0; pointer-events:none; transition:opacity .3s ease; }
+  .vplayer.paused .vpBig{ opacity:1; pointer-events:auto; }
+  .vplayer .vpBig span{ width:9.7em; height:9.7em; border:2px solid currentColor; border-radius:50%; display:grid; place-items:center; }
+  .vplayer .vpBig svg{ width:4.25em; height:4.25em; transform:translateX(.35em); }
+  .vplayer .vpCtrl{ position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; gap:1.5em; padding:2em 4em;
+    transition:opacity .35s ease; }
+  .vplayer .vpCtrl button{ width:1.375em; height:1.375em; flex:none; }
+  .vplayer .vpBar{ position:relative; flex:1; height:1em; }
+  .vplayer .vpTrack, .vplayer .vpProg{ position:absolute; left:0; top:50%; height:2px; pointer-events:none;
+    transform:translateY(-50%) scaleY(1); transition:transform .22s cubic-bezier(.2,.8,.2,1); }
+  .vplayer .vpBar:hover .vpTrack, .vplayer .vpBar:hover .vpProg, .vplayer .vpBar.drag .vpTrack, .vplayer .vpBar.drag .vpProg{
+    transform:translateY(-50%) scaleY(2.5); }   /* Linie wird beim Drüberfahren/Ziehen dicker */
+  .vplayer .vpTrack{ right:0; background:rgba(255,255,255,.45); }
+  .vplayer .vpProg{ width:0; background:var(--accent); }
+  .vplayer .vpX{ position:absolute; top:1.5em; right:1.5em; width:1.5em; height:1.5em; transition:opacity .35s ease; }
+  .vplayer svg .ic-pause, .vplayer.paused svg .ic-play{ display:inline; }
+  .vplayer svg .ic-play, .vplayer.paused svg .ic-pause{ display:none; }
+  /* Ton an/aus: abgerundeter Lautsprecher; an = zwei Wellen, aus = X zeichnet sich ein */
+  .vplayer .vpCtrl #vpMute{ width:2.2em; height:2.2em; margin:-.4em -.3em; transition:transform .2s ease; }
+  .vplayer .vpCtrl #vpMute:hover{ transform:scale(1.1); }
+  .vplayer #vpMute svg{ fill:none; } .vplayer #vpMute .sp{ fill:currentColor; }
+  .vplayer #vpMute path:not(.sp){ stroke-dasharray:16; transition:stroke-dashoffset .28s ease, opacity .2s ease; }
+  .vplayer #vpMute .w2{ transition-delay:.06s; }
+  .vplayer #vpMute .x1, .vplayer #vpMute .x2, .vplayer.muted #vpMute .w1, .vplayer.muted #vpMute .w2{ stroke-dashoffset:16; opacity:0; }
+  .vplayer.muted #vpMute .x1, .vplayer.muted #vpMute .x2{ stroke-dashoffset:0; opacity:1; }
+  .vplayer.idle .vpCtrl, .vplayer.idle .vpX{ opacity:0; }   /* Maus ruht beim Abspielen -> Bedienelemente blenden aus */
+  .vplayer .vph{ position:absolute; inset:0; display:grid; place-items:center;
+    background:radial-gradient(120% 120% at 40% 30%,#34323a,#111014);
+    color:var(--accent); font-family:var(--font); font-size:16px; letter-spacing:.03em; text-transform:lowercase; }
+
+  /* Scroll-Orientierung rechts am Rand: Start · 3D · About · Video · Galerie (Rosen-Balken, Akzent Altrosa) */
+  .progress{ position:fixed; right:16px; top:55%; transform:translateY(-50%);
+    z-index:78; display:flex; flex-direction:column; gap:8px; align-items:flex-end; pointer-events:none;
+    transition:opacity .6s ease; }
+  .curtain-on .progress{ opacity:0; visibility:hidden; }   /* Fortschrittsbalken erst, wenn der Vorhang nach links weicht */
+  .progress .seg{ position:relative; display:flex; align-items:center; gap:10px; }
+  /* unsichtbare, etwas größere Klickfläche über dem Balken (Klick = Sprung zum Anfang des Abschnitts) */
+  .progress .hit{ position:absolute; right:-4px; top:-4px; bottom:-4px; width:35px; pointer-events:auto; cursor:none; }
+  .progress .lbl{ font-family:var(--font); color:var(--accent);
+    font-size:12px; letter-spacing:.03em; text-transform:lowercase;
+    text-shadow:0 1px 2px rgba(255,255,255,.5); transition:opacity .25s ease; opacity:0; }
+  .progress .lbl{ background:#fff; border-radius:5px; padding:3px 7px; text-shadow:none; }
+  .progress .seg:has(.hit:hover) .lbl{ opacity:1; }     /* Beschriftung nur beim Hover über den Balken */
+  /* jeder Balken = umgedrehte Rose (Linolschnitt-Maske aus assets/raw/rose-linocut.png, 180° gedreht): Stiel oben,
+     Blüte hängt nach unten; Füllung läuft den Stiel hinunter in die Blüte */
+  .progress .track{ position:relative; width:27px; height:61px; pointer-events:none; background:rgba(122,53,36,.35);
+    -webkit-mask:url('assets/img/rose-mask.png') center / 100% 100% no-repeat; mask:url('assets/img/rose-mask.png') center / 100% 100% no-repeat; }
+  .progress .fill{ position:absolute; left:0; top:0; width:100%; height:100%;
+    transform-origin:50% 0; transform:scaleY(0); will-change:transform;   /* Füllung per transform (kein Layout) */
+    background:#7A3524; }
+
+  /* Herz aus Punkten im Glaswürfel (js/heart.js) – nach der Foto-Galerie, im Loch unter dem Ring */
+  .heart3d{ position:fixed; inset:0; z-index:21; pointer-events:none; visibility:hidden; }
+  /* Foto-Galerie (Ref markclennon.com/motion): senkrechter Fächer – offenes Bild in der Mitte,
+     darüber/darunter schräg zusammengefaltet. Kommt nach der Karussell-Runde von oben durchs Loch. */
+  .photoGal{ position:fixed; inset:0; z-index:26; pointer-events:none; visibility:hidden;
+    perspective:2000px; perspective-origin:50% 50%; }
+  .pcard{ position:absolute; left:0; top:0; overflow:hidden; transform-origin:50% 50%;
+    will-change:transform,filter; background:#d9d2d6;     /* KEIN backface-visibility:hidden -> steile Karten flackern nicht */
+    }
+  .pcard img{ width:100%; height:100%; object-fit:cover; display:block; }
+  /* Video-Karussell ums Glas (gionatannese-Stil): 4 Videos 16:9, versetzt, drehen mit dem Scroll.
+     Vordere Karten z22–25 (vor dem Glas z21), hintere z17–20 (hinter dem Glas, milchig), je nach Tiefe. Alle unter dem Ring (z27). */
+  .vcard{ position:fixed; left:0; top:0; aspect-ratio:16/9; z-index:17; pointer-events:auto; cursor:none;
+    opacity:0; visibility:hidden; overflow:hidden; background:#16151a; will-change:transform,opacity,filter; }
+  .vcard .vph{ position:absolute; inset:0; display:grid; place-items:center;
+    background:radial-gradient(120% 120% at 40% 30%,#34323a,#111014);
+    color:var(--accent); font-family:var(--font); font-size:12px; letter-spacing:.03em; text-transform:lowercase; }
+  .vcard video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  /* Das Bild zeigt eine Leinwand (aus dem Video gemalt, Skript): immer derselbe Farbweg, egal ob das Video steht, läuft oder weichgezeichnet
+     ist -> kein Hell/Dunkel-Sprung zwischen Standbild, laufendem Video und Filter */
+  .vcard canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; visibility:hidden; }
+  .vcard canvas.on{ visibility:inherit; }
+  .vcard .veil{ position:absolute; inset:0; background:#f3eff2; opacity:0; will-change:opacity; }  /* milchiger Schleier hinten */
+  .heart3d canvas{ width:100%; height:100%; display:block; }
+
+  /* ---- Ecken (fix am Bildschirmrand, vor dem Ring) ---- */
+  .corner{ position:fixed; z-index:40; pointer-events:none; user-select:none; }
+  /* Marmor: 25,7% transparent oben -> hoch in die Ecke ziehen, links ist schon bündig */
+  .corner--marble{ top:0; left:0; width:clamp(335px,39.27vw,716px); transform:translateY(-25.7%);   /* +5 %, dann nochmal +10 % (vorher 34vw) */
+    filter:drop-shadow(0 8px 22px rgba(0,0,0,.16)); }
+  /* Statue: Sockel bündig unten (6,1% transparent unten); 10 % kleiner als zuvor (34vw) und 10 % ihrer Breite weiter links (−23 % -> −33 %) */
+  .corner--statue{ bottom:0; left:0; width:var(--statW); transform:translate(-33%,6.1%);
+    filter:drop-shadow(0 10px 26px rgba(0,0,0,.22)); }
+  /* Madonna mit Kind (Bronze; Foto des Users, freigestellt, auf den Inhalt beschnitten, 480 breit): klein unten rechts, unten und
+     rechts bündig; liegt UNTER dem Ton-Knopf (z70); „legal notice“ steht links daneben */
+  .corner--madonna{ bottom:0; right:0; width:var(--madW); height:auto; transform:translateX(8px);   /* 8 px über den Rand hinaus */
+    filter:drop-shadow(0 8px 20px rgba(0,0,0,.22)); }
+  .corner--building{ top:0; right:0; width:var(--bldW);
+    filter:drop-shadow(0 8px 22px rgba(0,0,0,.18)); }
+  /* Lage der Figur im Bronze-Band (frame-bronze.webp 3800×346 = alte 403er Fassung oben 57 px tiefer beschnitten, unten
+     bündig -> alle Lagen ab Unterkante bleiben gleich: Kopf von 43,3 % bis 55 %, Mitte 48,4 %; Band beginnt bei
+     flowIn − 9.5vh) und der Statue (sichtbare rechte Kante = 73,9 % der Bildbreite, Bild um 33 % nach links versetzt) */
+  .corner--roses, .sip{ --bandL:calc(var(--flowIn) - var(--flowDip)); --figX:calc(var(--bandL) + 0.484 * (100vw - var(--bandL)));
+    --figL:calc(var(--bandL) + 0.433 * (100vw - var(--bandL))); --statR:calc(0.409 * var(--statW)); }
+  /* Rosen in der Vase: klein, unten links dicht am Statuen-Sockel (statue.webp: rechte Kante unten 0,61−0,70 der Bildbreite,
+     Bild um 33 % nach links versetzt -> 0,28−0,37 der Statuenbreite; Blüten dürfen leicht vor die Statue ragen) */
+  .corner--roses{ bottom:.3vh; height:clamp(63px,11.3vh,126px); width:auto;
+    left:calc(0.32 * var(--statW)); transform:translateY(3%);   /* wandert mit der Statue */
+    filter:drop-shadow(0 10px 24px rgba(0,0,0,.2)); }
+  /* Ein Glas schwebt schräg über dem Kopf der Figur im Bronze-Band: Stiel = vom User gezeichnete Linie (Fuß unten links,
+     Kelch oben rechts, 64°); das Glas endet am 3. User-Strich, dann 5 px (bei 1000 px Breite) tiefer: Box = 0×0-Punkt
+     am Glasrand (glass-clink.webp 268×600: y 2 %), liegt bei frame-bronze.webp x 49,10 %, 62,6 % der Bandhöhe über dem Boden. Größe folgt dem Band (= Kopfgröße).
+     Schatten am Rahmen-Div, damit er trotz Drehung nach unten fällt */
+  .sip{ position:fixed; z-index:40; pointer-events:none; width:0; height:0;
+    --bandW:calc(100vw - var(--bandL)); --gh:calc(var(--bandW) * 0.037);   /* −20 % */
+    --u:calc(var(--bandW) / 3800);   /* Bildschirm-px je Pixel von frame-bronze.webp */
+    left:calc(var(--bandL) + 0.4984 * var(--bandW) + 2px); bottom:calc(var(--bandW) * 0.1061 * 0.626);   /* zuletzt 3 px links, 5 px hoch (bei 1000 px), dann +2 px rechts */
+    filter:drop-shadow(0 8px 16px rgba(0,0,0,.18)); }
+  .sip img{ position:absolute; left:calc(var(--gh) * -0.2233); top:calc(var(--gh) * -0.02); height:var(--gh); width:auto;
+    transform-origin:50% 2%; transform:rotate(64deg); }
+  /* Tropfen: kleine blaugraue, längliche Tropfen bilden sich langsam an der tiefsten Stelle des Glasrands (frame-bronze.webp
+     ~1895/126.5), lösen sich und fallen SENKRECHT (beschleunigend, im Fallen etwas gestreckt) bis auf Mundhöhe (~145), wo sie
+     verschwinden. --u = Bildschirm-px je Bandbild-Pixel (3800 breit); Ursprung = .sip-Punkt (1893.9/93.7); 2 Tropfen, je 2.6 s, versetzt */
+  .sip .drop{ position:absolute; --dw:max(2.2px, calc(var(--u) * 5.4)); width:var(--dw); height:calc(var(--dw) * 2.2);
+    left:calc(var(--u) * 1.1 - var(--dw) / 2); top:calc(var(--u) * 32.6); transform-origin:50% 0; opacity:0;
+    background:radial-gradient(ellipse at 42% 62%, #9AA6C0 0 35%, #8794B1 65%, #7987A5);   /* Blaugrau des Vorhangs („re“, #61708F), etwas heller */
+    border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;   /* Tropfenform: oben spitzer, unten rund */
+    animation:drip 2.6s linear infinite; }
+  .sip .drop + .drop{ animation-delay:-1.3s; }
+  @keyframes drip{
+    0%{ transform:translate(0, calc(var(--u) * 0.00)) scale(0.15, 0.15); opacity:0; }
+    8%{ transform:translate(0, calc(var(--u) * 0.00)) scale(0.3, 0.3); opacity:1; }
+    45%{ transform:translate(0, calc(var(--u) * 0.00)) scale(1, 1); opacity:1; }
+    50%{ transform:translate(0, calc(var(--u) * 0.00)) scale(0.95, 1.1); opacity:1; }
+    56%{ transform:translate(0, calc(var(--u) * 0.35)) scale(0.934, 1.139); opacity:1; }
+    64%{ transform:translate(0, calc(var(--u) * 1.90)) scale(0.913, 1.192); opacity:1; }
+    72%{ transform:translate(0, calc(var(--u) * 4.69)) scale(0.892, 1.245); opacity:1; }
+    80%{ transform:translate(0, calc(var(--u) * 8.73)) scale(0.871, 1.297); opacity:1; }
+    88%{ transform:translate(0, calc(var(--u) * 14.00)) scale(0.85, 1.35); opacity:1; }
+    100%{ transform:translate(0, calc(var(--u) * 15.50)) scale(0.3, 0.3); opacity:0; }
+  }
+  @media (prefers-reduced-motion:reduce){ .sip .drop{ animation:none; } }
+  /* Boxsack: hängt UNTER dem Gebäude – die Kette ist an dessen Decke (Unterseite, building.webp 1536×1024:
+     Aufhängung bei Bildpunkt 1280/720, mitten in der Deckenfläche; Unterkante dort bei ~y 838) befestigt.
+     Nullpunkt = Aufhängung. --u = Pixel pro Bildpixel der Boxsack-Quelle (1024×1536: Aufhängung 520/80, Ring 523/652).
+     Pendeln per js/boxsack.js */
+  .bag{ position:fixed; z-index:41; width:0; height:0; pointer-events:none; user-select:none;
+    --u:calc(30.5vh / 1386);
+    left:calc(100vw - var(--bldW) * 256 / 1536 - 24px); top:calc(var(--bldW) * 720 / 1536);   /* 24px links der Aufhängung im Bild */
+    filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)); }
+  .bag img{ position:absolute; display:block; max-width:none; height:auto; will-change:transform; }
+  /* Kette: Ausschnitt ab x499/y44 (51×608), Aufhängung darin bei 21/36 */
+  .bag__chain{ width:calc(var(--u) * 51); left:calc(var(--u) * -21); top:calc(var(--u) * -36);
+    transform-origin:calc(var(--u) * 21) calc(var(--u) * 36); }
+  /* Sack mit Gurten: Ausschnitt ab x346/y652 (309×814), Ring oben bei 177/0 = Aufhängung + (3, 572) */
+  .bag__body{ width:calc(var(--u) * 309); left:calc(var(--u) * -174); top:calc(var(--u) * 572);
+    transform-origin:calc(var(--u) * 177) 0; }
+
+  /* Kontakt neben dem Würfel (js/heart.js setzt Lage + Deckkraft): E-Mail an mich + „other skills" (öffnet #skillsWin) */
+  .contact{ position:fixed; left:0; top:0; z-index:45; display:flex; flex-direction:column; align-items:flex-start; gap:12px;
+    opacity:0; pointer-events:none; will-change:transform,opacity; }
+  .contact a{ font-family:var(--font); color:var(--accent); text-decoration:none; letter-spacing:.03em;
+    text-transform:lowercase; cursor:none; text-underline-offset:.28em; }
+  .contact a:hover{ text-decoration:underline; }
+  .contact__mail{ font-size:clamp(18px,1.9vw,30px); }
+  .contact__skills{ font-size:clamp(12px,1vw,16px); opacity:.85; }
+  /* Endlos-Scroll: nach dem Würfel Weißblende nur im Innenbereich (z26, unter Rahmen/Ecken), dann Sprung an den Anfang */
+  .loopFade{ position:fixed; inset:0; z-index:26; background:#fff; opacity:0; pointer-events:none; }
+
+  /* alter Cursor (springende Figur) wie im Intro */
+  /* ---- Legal notice: Link unten rechts (links neben der Madonna) + Mac-Browserfenster (GSAP Draggable) ---- */
+  .legalLink{ position:fixed; right:calc(0.95 * var(--madW) + 5px); bottom:8px; z-index:80; pointer-events:auto;   /* 10 px links neben den Händen der Madonna */
+    font-family:var(--font); font-size:12px; letter-spacing:.03em; text-transform:lowercase; color:#C8B796;
+    text-decoration:underline; text-underline-offset:.25em; text-shadow:0 1px 3px rgba(0,0,0,.35); transition:opacity .6s ease; }
+  .curtain-on .legalLink{ opacity:0; visibility:hidden; }        /* erst nach dem Vorhang, wie der Fortschrittsbalken */
+  /* öffnet sich über der unteren rechten Bildschirmhälfte; z unter der Cursor-Figur (9999) */
+  .legalWin{ position:fixed; left:calc(50vw + 8px); top:calc(50vh + 8px); width:calc(50vw - 24px); height:calc(50vh - 24px);
+    min-width:min(340px, 100vw - 16px); min-height:240px; z-index:9000; display:flex; flex-direction:column;
+    background:#fff; border-radius:11px; overflow:hidden; color:#7A3524; text-transform:lowercase; font-weight:400;
+    font-family:'Turret Road', var(--font);   /* Schrift wie der SCROLL-Rahmen, alles klein */
+    box-shadow:0 0 0 .5px rgba(0,0,0,.28), 0 24px 70px rgba(0,0,0,.34), 0 8px 22px rgba(0,0,0,.16); will-change:transform; }
+  .legalWin[hidden]{ display:none; }
+  /* Titelleiste = Griff zum Ziehen; Ampel links, Adressfeld mittig */
+  .lw__bar{ flex:none; position:relative; height:42px; display:flex; align-items:center; padding:0 14px;
+    background:linear-gradient(#efefef,#e1e1e1); border-bottom:1px solid #cfcfcf; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .lw__lights{ display:flex; gap:8px; position:relative; z-index:1; }
+  .lw__light{ width:12px; height:12px; border-radius:50%; border:0; padding:0; box-shadow:inset 0 0 0 .5px rgba(0,0,0,.22); }
+  .lw__close{ background:#ff5f57; display:grid; place-items:center; pointer-events:auto; }
+  .lw__close svg{ width:6px; height:6px; display:block; stroke:#b3170e; stroke-width:1.6; stroke-linecap:round; }   /* × genau mittig, rötlich */
+  .lw__close:focus-visible{ outline:2px solid #987931; outline-offset:2px; }
+  .lw__min{ background:#febc2e; } .lw__max{ background:#28c840; }
+  .lw__url{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(340px, 100% - 232px); height:26px;
+    border-radius:7px; background:rgba(255,255,255,.85); box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);
+    display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; color:#3c3c3c; white-space:nowrap; overflow:hidden; }
+  /* Werbe-Stern „drag and drop" oben rechts auf der grauen Leiste (Skript macWindow hängt ihn ein); Maus geht durch -> Leiste bleibt Griff */
+  .lw__bar{ z-index:2; }
+  .lw__star{ position:absolute; right:12px; top:4px; width:68px; height:34px; pointer-events:none; transform:rotate(-8deg); animation:lwStar 4s ease-in-out infinite; }
+  .lw__star svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .lw__star text{ font-family:var(--font); font-size:10.5px; letter-spacing:.02em; fill:#7A3524; text-anchor:middle; }
+  .lw__star .tw{ fill:#BB4F4E; transform-box:fill-box; transform-origin:50% 50%; animation:lwTw 1.6s ease-in-out infinite; }
+  .lw__star .tw:nth-of-type(2n){ animation-delay:.8s; }
+  @keyframes lwStar{ 0%,78%,100%{ transform:rotate(-8deg) scale(1); } 83%{ transform:rotate(-3deg) scale(1.08); } 88%{ transform:rotate(-12deg) scale(1.08); } 93%{ transform:rotate(-6deg) scale(1.03); } }
+  @keyframes lwTw{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.45); } }
+  @media (prefers-reduced-motion:reduce){ .lw__star, .lw__star .tw{ animation:none; } }
+  .lw__url svg{ width:9px; height:11px; flex:none; fill:#6b6b6b; }
+  .lw__url span{ color:#8a8a8a; }
+  /* Inhalt scrollt für sich (die Seite dahinter bleibt stehen) */
+  .lw__body{ flex:1; overflow-y:auto; overscroll-behavior:contain; padding:26px 32px 40px; font-size:13.5px; line-height:1.6;
+    user-select:text; -webkit-user-select:text; scrollbar-width:thin; scrollbar-color:rgba(122,53,36,.35) transparent; }
+  .lw__body h1{ font-size:21px; line-height:1.25; margin:0 0 14px; font-weight:700; letter-spacing:-.01em; }
+  .lw__body h2{ font-size:16px; margin:30px 0 8px; font-weight:700; }
+  .lw__body h3{ font-size:13.5px; margin:20px 0 4px; font-weight:700; }
+  .lw__body p{ margin:0 0 10px; }
+  .lw__body ul{ margin:0 0 10px; padding-left:20px; }
+  .lw__body li{ margin:0 0 3px; }
+  .lw__body a{ color:#987931; text-underline-offset:.2em; }
+  .lw__body hr{ border:0; border-top:1px solid rgba(122,53,36,.2); margin:30px 0 0; }
+  .lw__body .lw__small{ font-size:12px; opacity:.8; }
+  /* ---- „other skills": gleiches Mac-Fenster rechts neben dem Link (Lage setzt das Skript). Inhalt aus dem Lebenslauf (Nils (1).pdf);
+     Prozentwerte = dortiges Balkendiagramm (Namen der Balken später vom User geändert, Werte geblieben). Blau = Vorhang-Blau #61708F (User-Wunsch) ---- */
+  .legalWin.skillsWin{ left:0; top:0; width:600px; height:640px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px);
+    font-family:var(--font); letter-spacing:.03em; }   /* Schrift wie „email"/„other skills"; hat kein & und kein – -> „and" und - schreiben */
+  .sk{ --c0:#8F3A24; --c1:#A97F1E; --c2:#61708F; --c3:#D0708A; --ink:#7A3524; --soft:rgba(122,53,36,.84); --line:rgba(122,53,36,.16);
+    container-type:inline-size; line-height:1.4; }
+  #skillsBody{ padding:22px 26px 28px; }
+  .sk h1{ margin:0 0 2px !important; letter-spacing:.03em !important; }
+  .sk .sk__sub{ margin:0 0 22px; color:var(--ink); font-size:12.5px; }
+  .sk h2{ margin:0 0 4px !important; font-size:15px !important; }
+  .sk .sk__note{ margin:0 0 12px; font-size:11.5px; color:var(--ink); }
+  /* Die Schrift hat nur EINE Stärke: eine feine weiße Kontur über der Füllung macht Untertitel und Unterpunkte dünner (nur auf Weiß) */
+  .sk .sk__sub, .sk .sk__note, .fl__grp li{ -webkit-text-stroke:.36px #fff; }
+  .sk section{ padding:20px 0 0; margin:20px 0 0; border-top:1px solid var(--line); }
+  .sk section:first-of-type{ border:0; margin:0; padding:0; }
+  /* 1) Werkzeuge = Schnitt-Timeline (Skala 0–100) */
+  .tl{ position:relative; display:grid; grid-template-columns:26px 1fr; row-gap:5px; padding-top:20px; }
+  .tl__ruler{ position:absolute; left:26px; right:0; top:0; bottom:0; pointer-events:none; }
+  .tl__ruler i{ position:absolute; top:17px; bottom:0; width:1px; background:var(--line); }
+  .tl__ruler b{ position:absolute; top:0; transform:translateX(-50%); font-size:11px; font-weight:400; color:var(--soft); }
+  .tl__ruler b:first-of-type{ transform:none; } .tl__ruler b:last-of-type{ transform:translateX(-100%); }
+  .tl__tr{ font-size:11px; align-self:center; color:var(--soft); }
+  .tl__row{ position:relative; height:30px; background:rgba(97,112,143,.13); border-radius:4px; }
+  .tl__clip{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--v)*1%); border-radius:0 4px 4px 0; background:#61708F; color:#fff; overflow:hidden;
+    display:flex; align-items:center; justify-content:space-between; padding:0 9px; font-size:13px; font-weight:700; white-space:nowrap;
+    clip-path:inset(0 100% 0 0); transition:clip-path .9s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--i)*.1s), background .2s; }
+  .sk.on .tl__clip{ clip-path:inset(0 0 0 0); }
+  .tl__row:hover .tl__clip{ background:#4E5C79; }
+  .tl__head{ position:absolute; top:13px; bottom:-5px; left:26px; width:calc(100% - 26px); pointer-events:none; }
+  .tl__head i{ position:absolute; top:0; bottom:0; left:calc(var(--p,0)*1%); width:2px; margin-left:-1px; background:#8F3A24; transition:left .9s cubic-bezier(.2,.8,.2,1); }
+  .tl__head i::before{ content:''; position:absolute; left:-5px; top:-1px; border:6px solid transparent; border-top:8px solid #8F3A24; border-bottom:0; }
+  .bin{ display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 0; align-items:center; font-size:12px; color:var(--soft); }
+  .bin > b{ font-size:18px; line-height:1; color:var(--ink); }
+  .bin span{ border:1px solid rgba(122,53,36,.35); border-radius:4px; padding:3px 9px; color:var(--ink); font-weight:700; }
+  /* 2) Blüte: ein Blatt = eine Fähigkeit */
+  .fl{ display:grid; grid-template-columns:226px 1fr; gap:22px; align-items:center; }
+  .fl__pic{ position:relative; width:226px; height:226px; margin:0 auto; }
+  .fl__pic svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .fl__pic path{ fill:var(--c); stroke:#fff; stroke-width:2; transform:scale(0); transform-origin:0 0;
+    transition:transform .7s cubic-bezier(.2,1.3,.4,1) calc(var(--i)*.028s), opacity .2s; }
+  .sk.on .fl__pic path{ transform:scale(1); }
+  .sk.lit .fl__pic path{ transition-delay:0s; transition-duration:.25s,.2s; }
+  .sk.hov .fl__pic path:not(.hit){ opacity:.25; }
+  .sk.on .fl__pic path.hit{ transform:scale(1.07); }
+  .fl__mid{ position:absolute; left:50%; top:50%; width:72px; transform:translate(-50%,-50%); text-align:center; font-size:11px; line-height:1.15;
+    font-weight:700; pointer-events:none; overflow-wrap:break-word; }
+  .fl__mid b{ display:block; font-size:30px; line-height:1; }
+  .fl__grp{ display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .fl__grp h3{ margin:0 0 4px !important; font-size:12.5px !important; display:flex; align-items:center; gap:6px; line-height:1.2; }
+  .fl__grp h3::before{ content:''; flex:none; width:10px; height:10px; border-radius:100% 0; background:var(--c); }
+  .fl__grp ul{ list-style:none; margin:0; padding:0; font-size:12px; }
+  .fl__grp li{ margin:0; padding:1px 0; line-height:1.3; }
+  .fl__grp li.hit{ text-decoration:underline; text-underline-offset:.2em; }
+  /* 3) Sprache (Tacho A1–C2) + Weg (Jahre) */
+  .duo{ display:grid; grid-template-columns:200px 1fr; gap:30px; }
+  .ga{ position:relative; width:200px; }
+  .ga svg{ width:100%; display:block; overflow:visible; }
+  .ga text{ font-family:inherit; font-size:11px; fill:#7A3524; text-anchor:middle; }
+  .ga .ndl{ transform-origin:100px 98px; transform:rotate(-90deg); transition:transform 1.3s cubic-bezier(.3,1.4,.5,1) .3s; }
+  .sk.on .ga .ndl{ transform:rotate(30deg); }
+  .ga p{ text-align:center; margin:6px 0 0; font-weight:700; }
+  .yr__row{ margin:0 0 9px; font-size:12px; }
+  .yr__row div{ height:10px; margin:3px 0 0 calc(var(--a)*1%); width:calc(var(--w)*1%); background:#61708F; border-radius:4px;
+    transform:scaleX(0); transform-origin:0 50%; transition:transform .7s cubic-bezier(.2,.8,.2,1) calc(.3s + var(--i)*.25s); }
+  .sk.on .yr__row div{ transform:none; }
+  .yr__row span{ display:block; } .yr__row span b{ font-weight:700; }
+  .yr__ax{ position:relative; height:16px; border-top:1px solid var(--line); font-size:11px; color:var(--soft); }
+  .yr__ax b{ position:absolute; top:3px; font-weight:400; transform:translateX(-50%); }
+  .yr__ax b:first-child{ transform:none; } .yr__ax b:last-child{ transform:translateX(-100%); }
+  @container (max-width:470px){ .fl, .duo{ grid-template-columns:1fr; } .ga{ margin:0 auto; } }
+  @media (prefers-reduced-motion:reduce){ .sk *, .sk *::before{ transition:none !important; } }
+  #cursor{ position:fixed; left:0; top:0; width:34px; z-index:9999; pointer-events:none; transform-origin:54.3% 1.8%; /* Spitze = Kopf */
+    transform:translate(-200px,-200px); will-change:transform; opacity:.96; }
+  #cursor img{ width:100%; height:auto; display:block; filter:drop-shadow(0 2px 5px rgba(0,0,0,.35)); }
+
+  /* ---------- Vorhang-Intro (ehem. curtain.html): erst weicht das Weiß von rechts bis an den Grünkohl (clip-path), dann
+     schieben sich von oben und unten Balken herein, bis der ganze Vorhang (Weiß, Grünkohl, Titel, SCROLL-Rahmen) weg
+     ist und DIESE Startseite frei liegt. Liegt in .stage
+     direkt unter dem Cursor (z 9999). ---------- */
+  #curtain{ position:absolute; inset:0; z-index:9990; }
+  #curtainGl{ position:absolute; inset:0; background:#fff; }   /* Vorhang ganz weiß */
+  #curtain .hero{ position:absolute; inset:0; display:grid; place-items:center; }
+  /* Einheitlich erscheinen: Grünkohl, re, Schriftzüge, Kicker, SCROLL-Rahmen und Cursor-Figur bleiben unsichtbar (.prep), bis
+     beide Bilder decodiert und beide Schriften geladen sind, und blenden dann GEMEINSAM ein (vorher kam alles nacheinander) */
+  #curtain .hero, #curtain .scrollRing{ transition:opacity .45s ease; }
+  #curtain.prep .hero, #curtain.prep .scrollRing{ opacity:0; }
+  html:has(#curtain.prep) #cursor{ opacity:0 !important; }
+  html:has(#curtain) #cursor{ transition:opacity .45s ease; }
+  #curtain .hero__wrap{ position:relative; width:min(1150px,94vw); }
+  #curtain .hero__sway{ position:relative; transform-origin:46.23% 48.07%; will-change:transform; }   /* Drehpunkt = Schwerpunkt des Grünkohls */
+  #curtain .hero__kale{ width:100%; height:auto; display:block; filter:drop-shadow(0 18px 30px rgba(0,0,0,.18)); }
+  /* „endless scroll page“ mittig über dem Grünkohl (Schrift + Farbe wie der SCROLL-Rahmen) */
+  #curtain .hero__kicker{ position:absolute; left:50%; bottom:calc(100% + clamp(10px, 3.2vh, 34px)); transform:translateX(-50%);
+    white-space:nowrap; font-family:'Turret Road', var(--font); font-weight:300; text-transform:lowercase;
+    font-size:clamp(16px, 1.9vw, 30px); letter-spacing:.08em; color:#61708F; pointer-events:none; }
+  /* SCROLL-Rahmen: Versalien in der Farbe des „re“, einmal rings um den Bildschirmrand (SVG-Textpfad, per JS gebaut) */
+  #curtain .scrollRing{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  #curtain .scrollRing text{ font-family:'Turret Road', var(--font); font-weight:300; text-transform:none; fill:#61708F; }
+  #curtain .hero__title{ position:absolute; left:50%; top:46%; transform:translate(-50%, calc(-50% - 16px));
+    display:flex; align-items:center; justify-content:center; gap:.04em; filter:drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+  /* Schriftzüge als echter Text (vorher SVG-Masken type-*.svg in der alten Schrift); Größe so, dass die x-Höhe der
+     alten Schriftzüge erhalten bleibt (SVG: x-Höhe 500/760 der Kastenhöhe, Nihanzo Grotesk x-Höhe 0.56 em) */
+  #curtain .word{ font-family:var(--font); font-weight:800; line-height:1; letter-spacing:-.01em;
+    color:#C8B796; font-size:clamp(54px,11.75vw,136px); }                     /* sinc · moir */
+  #curtain .word.video{ color:#61708F; font-size:clamp(28px,5.87vw,68px); }   /* „applied art“ (Klasse video) = Farbe des „re“ (Blaugrau, re-blau.webp) */
+  #curtain .re{ height:clamp(64px,14vw,168px); width:auto; display:block; margin:0 calc(.01em + 5px) 0 .01em; align-self:center; }   /* rechts 5 px mehr Luft zu „moir“ */
+  #curtain .hero__subtitle{ position:absolute; left:50%; top:85%; transform:translate(-50%, 4px);
+    display:flex; align-items:center; justify-content:center; }   /* ohne Schatten */
+
+  /* Scroll-Strecke: Kamera-Fahrt (~2.6) + Galerie (~13.0, inkl. Lauf-Sequenz) */
+  .scroll-space{ position:relative; z-index:0; height:5460vh; }   /* = (CAM_VH + GAL_VH)·100vh */
+
+  /* ================================================ HANDY V2 ================================================
+     Überschreibt die Desktop-Werte oben. Alles rechnet mit --sv (= 1 % der KLEINEN Bildschirmhöhe, also mit sichtbarer
+     Adressleiste) und vw mit Grenzen -> passt von 320×568 bis zu großen und faltbaren Handys. */
+  :root{ --sv:1vh; }
+  @supports (height:1svh){ :root{ --sv:1svh; } }
+  /* Das Dokument selbst scrollt NICHT (eigener Scroller „SC“, s. Skript): nur so bleibt die Adressleiste stehen, nichts verrutscht
+     und unten entsteht keine leere Stelle */
+  html, body{ height:100%; overflow:hidden; touch-action:none; } .scroll-space{ display:none; }
+  .stage{ overflow:clip; }                                     /* auch per Fokus/Markierung nicht verschiebbar */
+  .lw__body{ touch-action:pan-y; }
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  html, body{ -webkit-tap-highlight-color:transparent; }
+  #cursor, .hoverLbl{ display:none !important; }              /* keine Maus: springende Figur + Hover-Schildchen aus */
+  .frame--left{ overflow:hidden; } .frame--left img{ display:block; width:auto; height:100%; } .frame--left img + img{ display:none; }
+
+  /* Hintergrund: hochkant gedrehtes Glas-Foto, geht jetzt oben und unten bis an den Bildschirmrand */
+  .bgPic{ top:0; bottom:0; }
+
+  /* Menü auf der Unterkante des Gebäudes an der Aufhängung des Boxsacks (building.webp 1536×1024: Aufhängung y 720) */
+  .menu{ position:fixed; right:0; top:calc(var(--bldW) * (720 / 1536 - .05) - 34px); z-index:72; }
+  .menu__btn{ position:relative; display:block; width:60px; height:50px; padding:0; border:0; background:none; color:#EFE3C8; -webkit-appearance:none; appearance:none; }
+  /* zwei Striche (der untere kürzer), werden beim Öffnen zum X */
+  .menu__btn i{ position:absolute; right:8px; top:50%; width:34px; height:3.5px; margin-top:-1.75px; border-radius:2px; background:currentColor; box-shadow:0 1px 3px rgba(0,0,0,.4);
+    transition:transform .28s cubic-bezier(.3,.9,.3,1), width .28s cubic-bezier(.3,.9,.3,1); }
+  .menu__btn i:first-child{ transform:translateY(-5.5px); } .menu__btn i:last-child{ width:23px; transform:translateY(5.5px); }
+  .menu.open .menu__btn i:first-child{ transform:rotate(45deg); } .menu.open .menu__btn i:last-child{ width:34px; transform:rotate(-45deg); }
+  .menu__list{ position:absolute; right:6px; top:49px; background:#fdfdfd; border:1px solid rgba(0,0,0,.1); border-radius:11px; overflow:hidden; box-shadow:0 14px 34px rgba(0,0,0,.22);
+    transform-origin:100% 0; transform:scale(.9) translateY(-6px); opacity:0; visibility:hidden; transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease, visibility 0s .22s; }
+  .menu.open .menu__list{ transform:none; opacity:1; visibility:visible; transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease; }
+  .menu__list a{ display:block; padding:17px 23px; white-space:nowrap; color:var(--accent); text-decoration:none;
+    font:800 clamp(17px, 5vw, 21px)/1 var(--font); letter-spacing:.03em; }
+  .menu__list a + a{ border-top:1px solid rgba(122,53,36,.16); }
+  .menu__list a:active{ background:rgba(122,53,36,.08); }
+
+  /* unten rechts: „sound on/off“ (Schrift auf weißem Schildchen wie alle Beschriftungen) + Dreieck an den Anfang */
+  .dock{ position:fixed; right:12px; bottom:4px; z-index:70; display:flex; align-items:center; gap:2px; }
+  .snd, .toTop{ border:0; background:none; color:var(--accent); height:44px; padding:0; -webkit-appearance:none; appearance:none; }
+  .snd{ position:relative; padding:0 13px; font:800 clamp(13px, 3.9vw, 16px)/1 var(--font); letter-spacing:.03em; text-transform:lowercase; }
+  .snd::before{ content:''; position:absolute; inset:9px 5px; z-index:-1; border-radius:6px; background:rgba(255,255,255,.92); }
+  .toTop{ width:44px; } .toTop svg{ display:block; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.92); }
+  .toTop path{ fill:currentColor; stroke:currentColor; stroke-width:2.5; stroke-linejoin:round; }
+  .toTop:active svg{ background:#fff; transform:scale(.94); }
+
+  /* Video-Reihe (statt Glas + Karussell): Leinwand + unsichtbare Tippflächen */
+  .vidStage{ position:fixed; inset:0; z-index:26; pointer-events:none; display:none; }
+  #vidGl{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .vcard{ position:absolute; background:none; opacity:1; visibility:hidden; pointer-events:none; overflow:visible; will-change:auto; touch-action:none; }
+  .vcard video, .vcard canvas{ opacity:0; } .nogl .vcard video{ opacity:1; } .vcard.front{ pointer-events:auto; }
+  .vcard::after{ content:''; position:absolute; right:10px; bottom:10px; width:34px; height:34px; border-radius:50%; opacity:0; transition:opacity .3s ease;
+    background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M12 9.5v11l9-5.5z' fill='%237A3524'/%3E%3C/svg%3E") center / 100% no-repeat; }
+  .vcard.front::after{ opacity:1; }
+  .vpCatch{ z-index:75; } .vplayer{ z-index:76; }              /* offener Film liegt über Blumen, Ecken, Menü und Ton */
+  .vpCatch.on{ background:rgba(236,230,234,.9); }
+  .vpLoad{ position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; z-index:4;
+    opacity:0; pointer-events:none; transition:opacity .2s ease; } .vplayer.load .vpLoad{ opacity:1; animation:vpLoad .9s linear infinite; } @keyframes vpLoad{ to{ transform:rotate(1turn); } }
+  .vplayer .vpCtrl{ padding:1.2em 1.4em; gap:1.2em; }
+  .vplayer .vpCtrl button, .vplayer .vpX{ position:relative; width:2em; height:2em; }
+  .vplayer .vpX{ position:absolute; top:1em; right:1em; }
+  .vplayer .vpCtrl button::after, .vplayer .vpX::after{ content:''; position:absolute; inset:-11px; }   /* fingergroß */
+  .vplayer .vpBar{ height:3em; touch-action:none; }
+  .vplayer .vpBig span{ width:6em; height:6em; } .vplayer .vpBig svg{ width:2.6em; height:2.6em; transform:translateX(.22em); }
+
+  /* Mac-Fenster: fast bildschirmfüllend, Schließen-Punkt fingergroß, weiter an der Leiste ziehbar */
+  .legalWin, .legalWin.skillsWin{ --w:calc((100vw - 20px) * .9); left:calc((100vw - var(--w)) / 2); top:calc(12.2 * var(--sv)); width:var(--w); height:calc(75.6 * var(--sv));   /* 10 % kleiner, mittig (User) */
+    max-width:none; max-height:none; min-width:0; min-height:0; }
+  .lw__url{ left:94px; right:86px; width:auto; transform:translateY(-50%); justify-content:flex-start; padding:0 7px; gap:0; font-size:clamp(8px, 2.55vw, 11px); } @media (max-width:360px){ .lw__url span{ display:none; } }
+  .lw__bar{ height:48px; } .lw__star{ top:7px; }
+  .lw__light{ width:17px; height:17px; } .lw__lights{ gap:7px; } .lw__close{ position:relative; width:24px; height:24px; margin:-3.5px 0; } .lw__close svg{ width:11px; height:11px; }   /* X groß genug zum Sehen und Treffen */
+  .lw__close::after{ content:''; position:absolute; inset:-13px -10px -13px -15px; }
+  .winCatch{ position:fixed; inset:0; z-index:8999; } .winCatch[hidden]{ display:none; }   /* Tipp neben das Fenster schließt es */
+  .lw__body{ padding:22px 20px 36px; font-size:15px; -webkit-overflow-scrolling:touch; } #skillsBody{ padding:20px 16px 28px; }
+  .lw__body .lw__small{ font-size:13px; }
+
+  /* schmale Handys: „ai workflow and interface“ passt samt Zahl in den Balken */
+  @media (max-width:375px){ .skillsWin .tl__clip{ font-size:clamp(10px, 3.2vw, 12px); letter-spacing:0; } }
+
+  @media (orientation:portrait){
+    /* ---- [1] Rahmen: Blumen links, Häuser oben, unten frei ---- */
+    :root{
+      --flH:40vh; --flowDip:calc(.095 * var(--flH)); --flowDipT:calc(.11 * var(--flH));
+      --flowIn:calc(var(--flowDip) + clamp(8px, 3vw, 18px));
+      --topW:max(210vw, calc(105 * var(--sv)));                  /* Häuser deutlich größer als der Schirm breit; Kuppelturm (80 % der Bildbreite) steht in der Mitte */
+      --topReach:calc(.8 * clamp(62px, calc(11 * var(--sv)), 98px));   /* 20 % weiter nach oben (User) */
+      --bldW:min(54vw, calc(27 * var(--sv)));
+      --statW:min(57vw, calc(28 * var(--sv)));
+      --cpH:min(calc(60 * var(--sv)), 128vw);                      /* Figur in der Mitte (Höhe vor scale .85) */
+    }
+    /* unten wie bisher, nach oben schräg breiter: ganz oben --flTilt mehr; --flX = Rand insgesamt 10 % seiner sichtbaren Breite weiter links (User), Rest der Seite bleibt an --flowIn */
+    .frame--left{ --flTilt:10vw; --flX:calc(.9 * var(--flowIn) - .1 * var(--flTilt)); height:100vh; width:calc(var(--flH) * 927 / 1672); transform-origin:50% 100%; transform:translateX(calc(-100% + var(--flX))) skewX(-2.6deg);
+      transform:translateX(calc(-100% + var(--flX))) skewX(calc(-1 * atan2(var(--flTilt), 100vh))); }
+    .frame--left img, .frame--left img + img{ display:block; height:var(--flH); }
+    .frame--left img:nth-child(2){ transform:scaleY(-1); }
+    .frame--top{ left:calc(50vw - .8 * var(--topW)); }
+    .bgPic{ background-image:url(assets/img/bg-glas-hoch.webp); }
+    /* ---- [2] Ecken ---- */
+    .corner--marble{ width:min(64vw, calc(31 * var(--sv))); }
+    .bag{ --u:calc(19 * var(--sv) / 1386); left:calc(100vw - var(--bldW) * 256 / 1536 - .05 * var(--bldW)); }
+    /* ---- [3] Vorhang: Grünkohl steht aufrecht, Schriftzug in drei Zeilen darauf ---- */
+    #curtain{ --L:min(calc(68 * var(--sv)), 158vw); --fs:min(calc(.2 * var(--L)), 30vw); }
+    #curtain .hero__wrap{ width:calc(var(--L) * .4174); }
+    #curtain .hero__sway{ height:var(--L); transform-origin:50% 50%; }
+    #curtain .hero__kale{ position:absolute; left:50%; top:50%; width:var(--L); max-width:none; transform:translate(-50%,-50%) rotate(-90deg);
+      filter:drop-shadow(-18px 0 30px rgba(0,0,0,.18)); }
+    #curtain .hero__title{ top:50%; transform:translate(-50%,-50%); flex-direction:column; gap:0; }
+    #curtain .word{ font-size:var(--fs); line-height:.98; }
+    #curtain .re{ height:calc(var(--fs) * 1.2); margin:0; }
+    #curtain .hero__subtitle{ top:calc(100% + 1.6 * var(--sv)); transform:translate(-50%,0); white-space:nowrap; }
+    #curtain .word.video{ font-size:calc(var(--fs) * .38); }
+    #curtain .hero__kicker{ bottom:calc(100% + 1.6 * var(--sv)); font-size:clamp(15px, 4.6vw, 22px); }
+    /* ---- [4] Start: Text groß über der Kette ---- */
+    .typer{ right:auto; left:calc(var(--flowIn) + (100vw - var(--flowIn) - 14px) / 2); top:calc(43 * var(--sv)); transform:translate(-50%,-50%);
+      font-size:calc((100vw - var(--flowIn) - 44px) / 12); white-space:pre; line-height:1; }   /* Höhe + Bogen je Buchstabe per JS: lineUp() (steht auf der dunklen Linie im Bild) */
+    .typer span{ display:inline-block; } .typer .nc{ visibility:hidden; } .typer .caret{ margin-right:calc(-.5ch - .02em); }   /* alle Plätze von Anfang an belegt -> Buchstaben wandern beim Tippen nicht */
+    .chainWrap{ width:calc(76vw * 2.5); }                          /* sichtbar 76vw */
+    .camera{ width:calc(76vw / .81 * 46 / 41 * 1.16824); max-width:none; }
+    /* ---- [5] Video-Fläche randlos bis rechts ---- */
+    .holeVideo{ right:0; }
+    /* ---- [6] Figur, Läufer, Mini-Browser, Reifen ---- */
+    .centerpic{ height:var(--cpH); transform:translate(-50%,-50%) scale(.6375); }   /* 25 % kleiner (User) = FIG im JS: .85 × .75 */
+    .runner{ width:calc(var(--cpH) * .983 * .75); }
+    .sb-img{ height:min(calc(25 * var(--sv)), 60vw); }
+    .sb-text span{ font-size:clamp(16px, 5.2vw, 24px); } .sb-text .plus{ font-size:clamp(9px, 2.8vw, 13px); }
+    .sb-cap{ font-size:clamp(15px, 4.6vw, 22px); }
+    .tire{ height:calc(10 * var(--sv)); }
+    /* ---- [7] Karussell + Fotos: unsichtbare Loch-Fläche hochkant (danach richtet sich das Skript) ---- */
+    .ringWrap{ width:200vw; height:120vh; aspect-ratio:auto; }
+    .vidStage, .photoGal{ z-index:29; } .frame--top{ z-index:30; }            /* Fotos fast bildschirmbreit: über den Blumen, unter Häusern + Ecken */
+    /* ---- [8] Kontakt unter dem Würfel ---- */
+    .contact{ align-items:center; gap:2px; }
+    .contact a{ padding:9px 18px; }
+    .contact__mail{ font-size:clamp(28px, 9.4vw, 44px); } .contact__skills{ font-size:clamp(15px, 4.6vw, 21px); opacity:1; }
+  }
+
+  /* ---- [9] Handy quer: Desktop-Aufbau, Ecken kleiner, damit die Mitte frei bleibt ---- */
+  @media (orientation:landscape) and (max-height:600px){
+    :root{ --flowIn:9vw; --bldW:21vw; --statW:22vw; --topReach:calc(.8 * var(--topW) * 362 / 3400 * 1.05); }
+    .frame--left{ transform:translateX(calc(-100% + .8 * var(--flowIn))); }   /* 10 % weiter links (User) */
+    .typer{ font-size:clamp(11px, calc((29vw - var(--flowIn) - 10px) / 9.8), 22px); }
+    .corner--marble{ width:27vw; }
+    .centerpic{ height:74vh; } .runner{ width:72.7vh; }
+    .sb-img{ height:38vh; }
+    .sb-text span{ font-size:clamp(15px, 2.4vw, 22px); }
+    .contact a{ padding:6px 10px; } .contact{ gap:2px; } .contact__mail{ font-size:26px; } .contact__skills{ font-size:16px; }
+    .legalWin, .legalWin.skillsWin{ --w:83vw; top:9.5vh; height:81vh; }
+    #curtain .hero__wrap{ width:min(94vw, 150vh); }
+    #curtain .word{ font-size:min(11.75vw, 18.7vh); } #curtain .re{ height:min(14vw, 22vh); } #curtain .word.video{ font-size:min(5.87vw, 9.4vh); }
+  }
+
+</style>
+<!-- Import-Map MUSS vor jedem Modul-Laden stehen: sonst (z. B. bei ?at=… springt der Director sofort ins Glas)
+     lädt js/glass.js, bevor die Map bekannt ist -> "Failed to resolve module specifier three" -> Glas fehlt -->
+<script type="importmap">
+{ "imports": { "three": "./js/vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+
+  <!-- Cursor-Figur: außerhalb der Bühne (die ist eine eigene Ebene z1), damit sie über ALLEM liegt, auch über dem Legal-Fenster -->
+  <div id="cursor"><img src="assets/img/cursor-jump.webp" alt=""></div>
+
+  <div class="stage">
+    <!-- Loch-Inneres -->
+    <div class="core" id="core">
+      <!-- Grund var(--center) + Glas-Foto in der Mitte (Varianten per ::before) -->
+      <div class="bgPic" id="bgPic"></div>
+      <!-- Weiß-Blende: deckt den Hintergrund ab, während das letzte Foto rausfährt (danach Würfel-Szene auf Weiß) -->
+      <div class="bgWhite" id="bgWhite"></div>
+    </div>
+
+    <!-- Kette (bleibt ~gleich groß, blendet beim Durchflug aus) -->
+    <div class="chainWrap">
+      <img class="chain" src="assets/img/chain-fly-4k.webp" alt="Fahrradkette" />
+    </div>
+
+    <!-- Kamera (PXL) – eigenes Element, Anflug + Linsen-Zoom -->
+    <img class="camera" id="camera" src="assets/img/camera-fly.webp" alt="Kamera" />
+
+    <!-- Galerie: zentrales Motiv, wechselt Original <-> Skizze (gleiche Größe) -->
+    <div class="centerpic" id="centerpic">
+      <img class="cp cp--orig"   id="cpOrig"   src="assets/img/metalman.webp?v=3"        alt="Metall-Figur" />
+      <!-- Kasten 1 enthüllt das rote Buntstift-Bild (mit Bleistift-Geräusch), Kasten 3 das Anime-Bild (ohne Ton); beide aus
+           raw *-originalmasse.png (2250×3000), per .claude/video/register_figure.py auf den Umriss des Originals verformt
+           (Deckung 99,6 %), dann mit demselben Rahmen wie metalman.webp beschnitten (628,417)–(1943,2503) -> 822×1300.
+           Hörner-Unterkanten in allen drei Bildern gerade (Spitze bis Kopf): .claude/video/straighten_horns.py + straighten_horns2.py -->
+      <img class="cp cp--sketch" id="cpSketch" src="assets/img/metalman-buntstift.webp?v=4" alt="Metall-Figur als roter Buntstift" />
+      <img class="cp cp--sketch" id="cpAnime"  src="assets/img/metalman-anime.webp?v=4"     alt="Metall-Figur im Anime-Stil" />
+    </div>
+
+    <!-- Läufer: Sprite-Sheet-Animation (aufstehen + rennen, folgt nach links) -->
+    <div class="runner" id="runner"></div>
+    <!-- Reifen: rollt nach dem Läufer die Schräglinie im Hintergrund hinunter -->
+    <div class="tire" id="tire"></div>
+
+    <!-- Herz aus Mini-Kreisen im Glaswürfel (3D) – nach der Foto-Galerie -->
+    <div class="heart3d" id="heart3d"></div>
+
+    <!-- V2: Video-Reihe statt Glas + Karussell. Vier Videos kommen nacheinander von oben nach unten; das mittlere läuft in voller Länge (Ton nur, wenn die Seite Ton hat)
+         (Cloudflare R2, Ordner mobil/: X.mp4 = 480p für die Reihe, X-720.mp4 = 720p für den Player, beide mit Ton; braucht die CORS-Regel im Bucket, sonst darf WebGL die Bilder nicht lesen). Gezeichnet wird in #vidGl (js/videos-mobile-v2.js);
+         die .vcard liegen unsichtbar genau darüber: Antippen öffnet den Player (data-full) -->
+    <div class="vidStage" id="vidStage">
+      <canvas id="vidGl"></canvas>
+      <div class="vcard" data-title="schnitt final" data-full="https://video.remoir.art/mobil/schnitt-720.mp4"><video crossorigin="anonymous" muted playsinline preload="none" poster="assets/img/car-schnitt.webp" data-src="https://video.remoir.art/mobil/schnitt.mp4"></video></div>
+      <div class="vcard" data-title="life" data-full="https://video.remoir.art/mobil/life-720.mp4"><video crossorigin="anonymous" muted playsinline preload="none" poster="assets/img/car-life.webp" data-src="https://video.remoir.art/mobil/life.mp4"></video></div>
+      <div class="vcard" data-title="was up" data-full="https://video.remoir.art/mobil/wasup-720.mp4"><video crossorigin="anonymous" muted playsinline preload="none" poster="assets/img/car-wasup.webp" data-src="https://video.remoir.art/mobil/wasup.mp4"></video></div>
+      <div class="vcard" data-title="grau" data-full="https://video.remoir.art/mobil/grau-720.mp4"><video crossorigin="anonymous" muted playsinline preload="none" poster="assets/img/car-grau.webp" data-src="https://video.remoir.art/mobil/grau.mp4"></video></div>
+    </div>
+    <!-- Foto-Galerie (Fächer) -->
+    <div class="photoGal" id="photoGal">
+      <div class="pcard"><img data-src="assets/img/gallery/01.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/02.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/blumen.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/04.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/05.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/gebaeude.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glasfenster.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/glas.webp" alt="" decoding="async" /></div>
+      <div class="pcard"><img data-src="assets/img/gallery/09.webp" alt="" decoding="async" /></div>
+    </div>
+
+    <!-- Video-Player (öffnet vom vordersten Karussell-Video; Klick daneben schließt) -->
+    <div class="vpCatch" id="vpCatch"></div>
+    <div class="vplayer" id="vplayer">
+      <div class="vpMedia">
+        <canvas id="vpSnap" width="640" height="360"></canvas>
+        <video playsinline preload="none" disablepictureinpicture></video>
+        <div class="vph" id="vpLabel">video</div>
+        <div class="vpLoad"></div>
+        <button class="vpBig" id="vpBig" type="button" aria-label="play"><span><svg viewBox="0 0 300 300"><polygon points="0,0 0,300 300,150"/></svg></span></button>
+        <div class="vpCtrl">
+          <button id="vpPlay" type="button" aria-label="play / pause"><svg viewBox="0 0 22 22">
+            <g class="ic-pause"><rect x="4" y="3" width="4.5" height="16"/><rect x="13.5" y="3" width="4.5" height="16"/></g>
+            <polygon class="ic-play" points="5,3 19,11 5,19"/></svg></button>
+          <div class="vpBar" id="vpBar"><span class="vpTrack"></span><span class="vpProg" id="vpProg"></span></div>
+          <button id="vpMute" type="button" aria-label="sound on / off"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path class="sp" d="M4.5 10.8h3.6l5.1-4.3c.5-.4 1.3-.1 1.3.6v13.8c0 .7-.8 1-1.3.6l-5.1-4.3H4.5c-.6 0-1-.4-1-1v-4.4c0-.6.4-1 1-1z"/>
+            <path class="w1" d="M18.2 10.6c1.7 1.9 1.7 4.9 0 6.8"/><path class="w2" d="M21.3 7.6c3.4 3.6 3.4 9.2 0 12.8"/>
+            <path class="x1" d="M18.6 11.1l5.8 5.8"/><path class="x2" d="M24.4 11.1l-5.8 5.8"/></svg></button>
+        </div>
+        <button class="vpX" id="vpX" type="button" aria-label="close"><svg viewBox="0 0 22 22"><path d="M3 3L19 19M19 3L3 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+
+    <!-- Gleitende, leicht weiß schimmernde Kästen (rechts -> links) -->
+    <div class="slidebox" id="box1">
+      <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
+      <div class="sb-inner">
+        <img class="sb-img" src="assets/img/mini-me.webp" alt="mini me" />
+        <div class="sb-cap">mini me</div>
+      </div>
+    </div>
+    <div class="slidebox" id="box2">
+      <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
+      <div class="sb-inner sb-text"><em class="sb-url">https://remoir.art</em><span>videoediting</span><span class="plus">+</span><span>storytelling</span></div>
+    </div>
+    <div class="slidebox" id="box3">
+      <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
+      <div class="sb-inner sb-text"><em class="sb-url">https://remoir.art</em><span>davinci</span><span class="plus">+</span><span>Photoshop</span></div>
+    </div>
+    <div class="slidebox" id="box4">
+      <img class="thread" src="assets/img/rope.webp" alt="" aria-hidden="true" />
+      <div class="sb-inner sb-text"><em class="sb-url">https://remoir.art</em><span>AI Workflow</span><span class="plus">+</span><span>AI Webdesign</span><span class="plus">+</span><span>Blender</span></div>
+    </div>
+
+    <!-- Schreib-Animation (1. Kreis links) -->
+    <div class="typer" id="typer"></div>
+
+    <!-- Vorhang-Intro: Creme (WebGL) wird weggeschoben + Grünkohl/Titel; wird danach entfernt -->
+    <div id="curtain" class="prep" aria-hidden="true">   <!-- prep: Inhalt unsichtbar, bis alles bereit ist (s. curtainIntro) -->
+      <div id="curtainGl"></div>
+      <div class="hero" id="cHero">
+        <div class="hero__wrap">
+          <!-- über dem Grünkohl, mittig: Turret Road wie der SCROLL-Rahmen, klein geschrieben -->
+          <div class="hero__kicker">endless scroll page</div>
+          <!-- Grünkohl + Schriftzug wiegen sich gemeinsam ±5° (wie raw original-5grad-sanft-fluessig.webp, s. Skript „Wiegen“):
+               Grünkohl = Bild 1 dieser WebP (auf den Inhalt beschnitten 1356×566, WebP q90), re = raw re_farbe_61708F.png ohne
+               Boden-Schatten (.claude/video/re_noshadow.py) -->
+          <div class="hero__sway" id="cSway">
+            <img class="hero__kale" src="assets/img/kale-5grad.webp" width="1356" height="566" alt="" fetchpriority="high" />
+            <div class="hero__title">
+              <span class="word sinc">sinc.</span><img class="re" src="assets/img/re-blau.webp" width="660" height="420" alt="" /><span class="word moir">moir</span>
+            </div>
+          </div>
+          <div class="hero__subtitle"><span class="word video">applied art</span></div>
+        </div>
+      </div>
+      <svg class="scrollRing" id="scrollRing"></svg>
+    </div>
+
+
+    <!-- Ring zuletzt (Rand liegt vor der Mitte, Loch ist transparent) -->
+    <!-- Loch-Geometrie (leer, nur zum Messen fürs JS) -->
+    <div class="ringWrap" id="ringWrap"></div>
+    <!-- Video: von den Blumen bis zum rechten Knick des Gebäudes (Ränder unter Blumen/Bergen/Bronze/Gebäude) -->
+    <div class="holeVideo" id="holeVideo">
+      <div class="videoPlayer" id="videoPlayer">
+        <video id="reel" autoplay muted loop playsinline preload="metadata" poster="assets/img/camera-pxl-trim.webp"></video>
+        <div class="placeholder" id="vph"><div class="play"></div><small>reel · video einsetzen</small></div>
+      </div>
+    </div>
+
+    <!-- Rahmen statt Kissen: Häuser oben (kopfüber), Bronze unten, Blumen links darüber; rechts frei -->
+    <!-- Endlos-Scroll: Weißblende NUR im Innenbereich (unter den Rahmen), dann Neustart am Anfang -->
+    <div class="loopFade" id="loopFade"></div>
+    <img class="frame frame--top"    src="assets/img/frame-houses.webp" alt="" />
+    <div class="frame frame--left"><img src="assets/img/frame-flowers.webp" alt="" /><img src="assets/img/frame-flowers.webp" alt="" /><img src="assets/img/frame-flowers.webp" alt="" /></div>
+
+    <!-- Ecken -->
+    <img class="corner corner--marble"   src="assets/img/marble-tl.webp" alt="Marmor" />
+    <img class="corner corner--statue"   src="assets/img/statue.webp"   alt="Statue" />
+    <img class="corner corner--building" src="assets/img/building.webp" alt="Gebäude" />
+
+    <!-- Boxsack: hängt neben dem Gebäude, pendelt nur, wenn die Maus drüberfährt (js/boxsack.js) -->
+    <div class="bag" id="bag" aria-hidden="true">
+      <img class="bag__chain" id="bagChain" src="assets/img/boxsack-kette.webp" alt="" />
+      <img class="bag__body"  id="bagBody"  src="assets/img/boxsack.webp"       alt="" />
+    </div>
+
+    <!-- Menü auf der Unterkante des Gebäudes, dort wo der Boxsack hängt -->
+    <nav class="menu" id="menu">
+      <button class="menu__btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuList" aria-label="menu"><i></i><i></i></button>
+      <div class="menu__list" id="menuList">
+        <a href="#other-skills" id="menuSkills" aria-controls="skillsWin">other skills</a>
+        <a href="#legal" id="legalLink" aria-controls="legalWin">legal notice</a>
+      </div>
+    </nav>
+
+    <!-- unten rechts: Ton an/aus (schaltet ALLE Sounds; Start = aus, der Knopf zeigt, was ein Druck bewirkt) + Dreieck = zurück an den Anfang -->
+    <div class="dock">
+      <button class="snd" id="eq" type="button">sound on</button>
+      <button class="toTop" id="toTop" type="button" aria-label="back to start"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 14.5 30.5 28.5h-17z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Glas-Objekt (3D), links mittig am Rand, taumelt mit dem Scroll -->
+
+
+  <!-- Kontakt neben dem Würfel (Lage/Einblenden: js/heart.js) -->
+  <div class="contact" id="contact">
+    <a class="contact__mail" href="mailto:remoirart@gmail.com">email</a>
+    <a class="contact__skills" href="#other-skills" id="otherSkills">other skills</a>
+  </div>
+
+  <div class="hoverLbl" id="hoverLbl"></div>
+  <div class="scroll-space"></div>
+
+<script>
+  /* Wisch-Gesten am Rad/Trackpad erkennen (Vorhang + Halt am Würfel): eine Geste endet nach 200 ms Pause oder bei
+     Richtungswechsel; im Nachlauf (abklingende Werte) beginnt ein neues Wischen, sobald der Ausschlag nach dem Abklingen
+     wieder klar ansteigt (macOS bricht den Nachlauf beim neuen Wischen ab). fire = einmal je Geste nach 12 px in eine
+     Richtung (kein Auslösen durch ein versehentliches Zucken); fresh = dieses Ereignis beginnt eine neue Geste. */
+  function wheelGestures(){
+    let last = 0, dir = 0, acc = 0, fired = false, peak = 0, min = Infinity, tF = 0, id = 0;
+    return (d)=>{
+      const now = performance.now(), ad = Math.abs(d), sg = Math.sign(d);
+      const again = fired && now - tF > 300 && min < 0.6*peak && ad > Math.max(1.8*min, min + 4);
+      const fresh = now - last > 200 || again || (sg !== 0 && sg !== dir);
+      if(fresh){ id++; dir = sg; acc = 0; fired = false; peak = 0; min = Infinity; }
+      last = now;
+      if(ad > peak){ peak = ad; min = Infinity; } else min = Math.min(min, ad);
+      let fire = false;
+      if(!fired){ acc += ad; if(acc >= 12 && sg){ fired = fire = true; tF = now; } }
+      return { fresh, fire, id };
+    };
+  }
+  /* ---- V2: eigener Scroller SC statt Dokument-Scroll ----
+     P = Stelle 0..1 (nicht Pixel -> ändert sich die Fensterhöhe, bleibt die Szene stehen). Strecke LEN Bildschirmhöhen.
+     Gleichmäßig: der Finger bewegt GAIN-fach, das Nachgleiten ist auf GLIDE Bildschirmhöhen je Wisch begrenzt, und das Ziel
+     läuft dem gezeigten Bild (SC.cur) höchstens LEAD Bildschirmhöhen voraus -> mehrmals schnell wischen addiert sich nicht auf.
+     SC.snaps() = Rastpunkte (Video-Reihe, gleicher Abstand): ein Wisch = ein Video weiter.
+     SC.stop() = Halt am Würfel: eine Geste, die beginnt, bevor das Bild dort angekommen ist, endet dort. Meldet Bewegungen als normales scroll-Ereignis. */
+  const SC = (()=>{
+    const LEN = 39, GAIN = 1.5, GLIDE = 1.2, TAU = 380, LEAD = 1.5, cl = (v, a, b)=>Math.max(a, Math.min(b, v));
+    let P = 0, P0 = 0, A0 = 0, aim = null, wt = 0, v = 0, raf = 0, lt = 0, ty = null, tr = [];
+    const api = { LEN, cur:()=>P, stop:()=>2, snaps:()=>null, get P(){ return P; }, get max(){ return LEN*innerHeight; }, get y(){ return P*LEN*innerHeight; },
+      to(q){ v = 0; aim = null; clearTimeout(wt); set(q); }, toY(y){ api.to(y/api.max); } };
+    const busy = ()=>window.__curtainOn || window.__vpOpen || window.__winOpen;
+    function set(q){ q = cl(q, 0, 1); if(q === P) return; P = q; dispatchEvent(new Event('scroll')); }
+    function move(px){                                              // Bewegung durch eine Geste (px nach unten positiv)
+      let q = P + px/api.max; const c = api.cur(), st = api.stop();
+      q = cl(q, Math.min(P, c - LEAD/LEN), Math.max(P, c + LEAD/LEN));
+      if(px > 0 && P0 < st - 5e-4 && q > st){ q = Math.max(st, P0); v = 0; }
+      set(q);
+    }
+    // Rastziel nach einer Geste (from = Stelle zu Beginn, q = Stelle, an der das Nachgleiten enden würde) oder null = frei weiter
+    function rest(from, q){
+      const s = api.snaps(); if(!s) return null;
+      const gap = s[1] - s[0], n = s.length - 1, at = (p)=>(p - s[0])/gap, f = at(from), e = at(q), i0 = Math.round(f);
+      if(f < -0.5) return e > -0.5 ? s[0] : null;                   // von davor kommend: immer erst das erste Video
+      if(f > n + 0.5) return e < n + 0.5 ? s[n] : null;             // von dahinter kommend: erst das letzte
+      let i = Math.round(e); const d = e - f;
+      if(i === i0 && Math.abs(d) > 0.2) i = i0 + Math.sign(d);
+      i = cl(i, i0 - 1, i0 + 1);
+      return i < 0 || i > n ? null : s[i];
+    }
+    function go(){ if(!raf){ lt = performance.now(); raf = requestAnimationFrame(glide); } }
+    function glide(now){
+      const dt = Math.min(now - lt, 50); lt = now;
+      if(busy()) v = 0;
+      if(aim != null){
+        const q = aim + (P - aim)*Math.exp(-dt/190);
+        if(Math.abs(q - aim) < 2e-6){ set(aim); aim = null; raf = 0; return; }
+        set(q); raf = requestAnimationFrame(glide); return;
+      }
+      if(Math.abs(v) < 0.02){ v = 0; raf = 0; return; }
+      const k = Math.exp(-dt/TAU); move(v*TAU*(1 - k)); v *= k;
+      raf = requestAnimationFrame(glide);
+    }
+    addEventListener('touchstart', e=>{
+      A0 = aim != null ? aim : P; aim = null; v = 0; tr = [];
+      if(e.touches.length > 1 || busy()){ ty = null; aim = rest(A0, A0); if(aim != null) go(); return; }
+      ty = e.touches[0].clientY; P0 = Math.min(P, api.cur()); tr = [[e.timeStamp, ty]];
+    }, {passive:true});
+    addEventListener('touchmove', e=>{
+      if(e.cancelable) e.preventDefault();                          // nie das Dokument verschieben (Gummiband, Adressleiste)
+      if(ty == null || busy()) return;
+      const y = e.touches[0].clientY; move((ty - y)*GAIN); ty = y;
+      tr.push([e.timeStamp, y]); while(tr.length > 2 && e.timeStamp - tr[0][0] > 100) tr.shift();
+    }, {passive:false});
+    const end = e=>{
+      if(ty == null) return; ty = null;
+      const a = tr[0], b = tr[tr.length - 1];
+      const vm = GLIDE*innerHeight/TAU;
+      v = tr.length < 2 || e.type === 'touchcancel' || e.timeStamp - b[0] > 60 ? 0   // Finger ruhte -> kein Nachgleiten
+        : cl((a[1] - b[1])/Math.max(8, b[0] - a[0])*GAIN, -vm, vm);
+      aim = rest(A0, P + v*TAU/api.max);
+      if(v || aim != null) go();
+    };
+    addEventListener('touchend', end); addEventListener('touchcancel', end);
+    addEventListener('scroll', ()=>{ const d = document.scrollingElement; if(d && (d.scrollTop || d.scrollLeft)) d.scrollTop = d.scrollLeft = 0; });   // Dokument bleibt bei 0
+    const idle = ()=>{ clearTimeout(wt); wt = setTimeout(()=>{ aim = rest(P, P); if(aim != null) go(); }, 160); };   // Rad/Tasten: nach kurzer Pause einrasten
+    const gest = wheelGestures();                                   // Maus/Trackpad (Ansehen am Rechner)
+    addEventListener('wheel', e=>{
+      if(e.cancelable) e.preventDefault();
+      if(busy()) return;
+      const d = e.deltaY*(e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if(gest(d).fresh) P0 = Math.min(P, api.cur()); v = 0; aim = null; move(d); idle();
+    }, {passive:false});
+    addEventListener('keydown', e=>{
+      if(busy() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('button,a,input') && e.key === ' ')) return;
+      const H = innerHeight, d = { ArrowDown:0.12*H, ArrowUp:-0.12*H, PageDown:0.9*H, PageUp:-0.9*H, ' ':(e.shiftKey ? -0.9 : 0.9)*H }[e.key];
+      if(d){ e.preventDefault(); v = 0; aim = null; P0 = Math.min(P, api.cur()); move(d); idle(); } });
+    return api;
+  })();
+</script>
+<script>
+  /* ============ Vorhang-Intro (ehem. curtain.html) ============
+     Scrollen bewegt zuerst NUR den Vorhang (Seite bleibt oben): das Weiß weicht von rechts bis an den Grünkohl, dann
+     schieben sich von oben und unten Balken herein, bis sie sich in der Mitte treffen – der ganze Vorhang (Weiß, Grünkohl, Titel, SCROLL-Rahmen) ist dann weg; dahinter
+     liegt schon diese Startseite.
+     Ist der Vorhang weg, wird der Vorhang entfernt und die Startseite übernimmt (Schreib-Animation startet).
+     Übersprungen bei ?at= / ?g= (Sprungmarken) und ?intro=0. */
+  (function curtainIntro(){
+    const el = document.getElementById('curtain');
+    const q = new URLSearchParams(location.search);
+    if(q.has('at') || q.has('g') || q.get('intro')==='0'){ el.remove(); window.__curtainOn = false; return; }
+    window.__curtainOn = true; document.documentElement.classList.add('curtain-on');
+    const cl = (v,a,b)=>Math.max(a,Math.min(b,v)), smooth = (t)=>t*t*(3-2*t);
+    const hero = document.getElementById('cHero');
+    // Wiegen: Grünkohl + Schriftzug drehen sich sanft ±5° hin und her und schwingen dabei leicht auf und ab – nachgebaut aus
+    // raw original-5grad-sanft-fluessig.webp (400 Bilder à 20 ms = 8 s, starr gedreht; Winkel + Schwerpunkt je Bild gemessen,
+    // als Fourier-Reihe, px im 1356×566-Bild). Web Animations -> läuft im Compositor, bleibt flüssig, auch wenn die Seite rechnet.
+    const sway = document.getElementById('cSway');
+    if(sway.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const kf = [], N = 160, s = Math.sin;
+      for(let n = 0; n <= N; n++){
+        const f = 2*Math.PI*n/N;
+        const x = 0.089 + 1.126*s(f) - 0.090*Math.cos(2*f) + 2.400*s(3*f) + 0.700*s(5*f);
+        const y = 0.020 - 4.109*s(f) - 0.025*Math.cos(2*f) + 1.800*s(4*f) + 0.500*s(7*f);
+        kf.push({ transform:`translate(${(x/13.56).toFixed(4)}%, ${(y/5.66).toFixed(4)}%) rotate(${(5*s(f)).toFixed(4)}deg)` });
+      }
+      sway.animate(kf, { duration:8000, iterations:Infinity });
+    }
+    // Stufen statt Scroll-Weg: JEDE Wischbewegung (Trackpad samt Nachlauf, Mausrad-Raster, Taste, Wisch auf dem Touchscreen)
+    // führt genau eine Stufe aus, egal wie kräftig sie ist: 1. Wischen -> das Weiß weicht von rechts bis an den Grünkohl,
+    // 2. Wischen -> Balken oben + unten schließen, Vorhang weg. Nach oben wischen = eine Stufe zurück.
+    const A_END = 0.38, STOPS = [0, A_END, 1];
+    let stage = 0, p = 0, done = false, ty = null, swallow = false;
+    const step = (dir)=>{ stage = cl(stage + dir, 0, STOPS.length - 1); };
+    const gest = wheelGestures();
+    addEventListener('wheel', e=>{
+      const d = e.deltaY*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? innerHeight : 1);
+      if(done){                                      // Nachlauf des letzten Wischens noch schlucken, damit die Seite nicht gleich losscrollt
+        if(swallow && !gest(d).fresh) e.preventDefault(); else swallow = false;
+        return;
+      }
+      e.preventDefault();
+      if(gest(d).fire) step(Math.sign(d));
+    }, {passive:false});
+    addEventListener('touchstart', e=>{ ty = e.touches[0].clientY; }, {passive:true});
+    addEventListener('touchmove', e=>{ if(done || ty==null) return; e.preventDefault();
+      const dy = ty - e.touches[0].clientY; if(Math.abs(dy) > 30){ step(Math.sign(dy)); ty = null; } }, {passive:false});
+    addEventListener('keydown', e=>{ if(done) return; const k = e.key;
+      if(k==='ArrowDown' || k==='PageDown' || k===' '){ e.preventDefault(); step(1); }
+      else if(k==='ArrowUp' || k==='PageUp'){ e.preventDefault(); step(-1); }
+      else if(k==='End'){ e.preventDefault(); stage = STOPS.length - 1; } else if(k==='Home'){ e.preventDefault(); stage = 0; } });
+    /* V2: SC ruht, solange der Vorhang steht */
+
+    // Vorhang-Fläche = weißer CSS-Hintergrund von #curtainGl (früherer Senf-Shader: .claude/archiv/curtain-senf-shader.js)
+
+    // SCROLL-Rahmen: je Bildschirmseite eine Zeile aus ganzen Wörtern ohne Abstand dazwischen (keine zerschnittenen
+    // Wörter an den Ecken), im Uhrzeigersinn -> Buchstaben stehen nach außen. Oben/unten volle Breite, links/rechts
+    // schließen direkt an (Ecken-Abstand = Buchstabenabstand). Den Rest füllt ein gleichmäßiger Buchstabenabstand,
+    // sodass jede Zeile exakt an der Ecke endet.
+    const ring = document.getElementById('scrollRing'), NS = 'http://www.w3.org/2000/svg', WORD = 'SCROLL';
+    function layoutRing(){
+      const W = innerWidth, H = innerHeight, fs = cl(Math.min(W, H*1.6)*0.017, 12, 28);
+      const g = 0.45*fs, m = g + 0.70*fs, t = 0.14*fs;   // Abstand zum Rand, Grundlinie (+ Versalhöhe), Ecken-Abstand
+      const edges = [[g, m, W-g, m], [W-m, m+t, W-m, H-m-t], [W-g, H-m, g, H-m], [m, H-m-t, m, m+t]];
+      ring.textContent = '';
+      edges.forEach(([x0, y0, x1, y1], k)=>{
+        const path = document.createElementNS(NS, 'path'), text = document.createElementNS(NS, 'text'),
+              tp = document.createElementNS(NS, 'textPath');
+        path.id = 'scrollEdge' + k; path.setAttribute('fill', 'none'); path.setAttribute('d', `M ${x0} ${y0} L ${x1} ${y1}`);
+        text.style.fontSize = fs + 'px'; tp.setAttribute('href', '#' + path.id);
+        text.appendChild(tp); ring.append(path, text);
+        tp.textContent = WORD; const w = tp.getComputedTextLength() || 3.9*fs;
+        const L = Math.hypot(x1-x0, y1-y0), n = Math.max(1, Math.floor(L/w));
+        tp.textContent = WORD.repeat(n);
+        text.style.letterSpacing = ((L - n*w)/(n*WORD.length - 1)).toFixed(3) + 'px';   // letzter Buchstabe endet an der Ecke
+      });
+    }
+    layoutRing(); addEventListener('resize', ()=>{ if(!done) layoutRing(); });
+    document.fonts && document.fonts.load('300 20px "Turret Road"').then(()=>{ if(!done) layoutRing(); }, ()=>{});   // Breite erst mit der echten Schrift
+    // das Google-Font-CSS lädt nicht blockierend nach (load() oben findet die Schrift dann noch nicht) -> neu auslegen, sobald sie da ist
+    document.fonts && document.fonts.addEventListener('loadingdone', ()=>{ if(!done) layoutRing(); });
+    // Nicht jeder Browser meldet das Eintreffen der Schrift zuverlässig (dann stand der Rahmen mit den Maßen der Ersatzschrift da und
+    // sah je nach Besuch anders aus). Darum zusätzlich, solange der Vorhang steht: (1) Rahmen erst zeigen, wenn „Turret Road" wirklich
+    // geladen ist (spätestens nach 2,5 s), (2) die Wortbreite an einer unsichtbaren Probe beobachten und bei jeder Änderung neu auslegen.
+    const probe = document.createElement('span'); probe.textContent = WORD; probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = "position:absolute; left:0; top:0; visibility:hidden; pointer-events:none; white-space:nowrap; font:300 100px 'Turret Road', var(--font); text-transform:none;";
+    el.appendChild(probe);
+    const ringFontReady = ()=>{ try{ for(const f of document.fonts) if(/Turret Road/i.test(f.family) && f.status === 'loaded') return true; }catch(_){} return false; };
+    let probeW = probe.offsetWidth, ringShown = false; const ringT0 = performance.now();
+    ring.style.visibility = 'hidden';
+    const ringTick = ()=>{
+      if(done){ clearInterval(ringWatch); return; }
+      const w = probe.offsetWidth; if(w !== probeW){ probeW = w; layoutRing(); }
+      if(!ringShown && (ringFontReady() || performance.now() - ringT0 > 2500)){ ringShown = true; layoutRing(); ring.style.visibility = 'visible'; }
+    };
+    const ringWatch = setInterval(ringTick, 120); ringTick();   // Schrift schon da (Ladeseite hat sie geholt) -> Rahmen sofort
+
+    // Einheitlich erscheinen (CSS #curtain.prep): erst wenn Grünkohl + re decodiert und beide Schriften geladen sind (spätestens
+    // nach 2.5 s), Rahmen mit der echten Schrift auslegen und alles zusammen einblenden
+    const ready = [...el.querySelectorAll('img')].map((i)=>i.decode ? i.decode().catch(()=>{}) : Promise.resolve());
+    if(document.fonts) ready.push(document.fonts.load('800 50px "Nihanzo Grotesk"').catch(()=>{}),
+                                  document.fonts.load('300 20px "Turret Road"').catch(()=>{}));
+    let shown = false;
+    const show = ()=>{ if(shown || done) return; shown = true;
+      layoutRing(); ringShown = true; ring.style.visibility = 'visible'; probeW = probe.offsetWidth;
+      requestAnimationFrame(()=>el.classList.remove('prep')); };
+    Promise.all(ready).then(show); setTimeout(show, 2500);
+
+    const sub = hero.querySelector('.hero__subtitle'), wrap = hero.querySelector('.hero__wrap');   // 1) rechts -> Grünkohl  2) oben + unten -> ganz weg (A_END s. o.)
+    function finish(){
+      done = true; swallow = true; window.__curtainOn = false; el.remove(); document.documentElement.classList.remove('curtain-on');
+      if(typeof begin === 'function') begin();                         // Schreib-Animation (+ Ton) der Startseite
+    }
+    let lastT = 0;
+    function frame(now){
+      if(done) return;
+      const target = STOPS[stage], dt = Math.min(now - (lastT || now), 100); lastT = now;
+      p += (target-p)*(1 - Math.exp(-dt/210)); if(Math.abs(target-p) < 1e-4) p = target;   // zeitbasiert (120-Hz-Displays nicht schneller)
+      const a = smooth(cl(p/A_END, 0, 1)), b = smooth(cl((p-A_END)/(1-A_END), 0, 1)), half = innerHeight/2;
+      document.documentElement.classList.toggle('curtain-on', a <= 0.001);   // Fortschrittsbalken, sobald das Weiß weicht
+      // 1) der ganze Vorhang weicht von rechts bis an die rechte Kante des Grünkohls (= Kohl-Kasten, ohne den weißen
+      //    Schatten-Rand des GIFs)  2) Balken von oben und unten (= freigelegte Startseite) treffen sich in der Mitte
+      const right = innerWidth < innerHeight ? innerWidth/2 + Math.max(...[wrap, ...hero.querySelectorAll('.word, .re')].map((e)=>e.offsetWidth))/2 + 14
+                                             : wrap.getBoundingClientRect().right;   // V2: hochkant ragt der Schriftzug über den Kohl hinaus
+      const r = a*Math.max(0, innerWidth - right), tb = b*half;
+      // V2: hochkant weicht das Weiß beim 1. Wischen auch von unten, bis knapp unter „applied art“
+      const bt = innerWidth < innerHeight ? a*Math.max(0, Math.min(half, innerHeight - sub.getBoundingClientRect().bottom - 14)) : 0, bb = bt + b*(half - bt);
+      el.style.clipPath = (a || b) ? `inset(${tb.toFixed(1)}px ${r.toFixed(1)}px ${bb.toFixed(1)}px 0px)` : '';
+      if(target >= 1 && p >= 0.995) finish(); else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+</script>
+
+<script src="js/videos-mobile-v2.js?v=3"></script>
+<script>
+  /* ============ Cursor-getriebene Effekte ============ */
+  const ringWrap= document.getElementById('ringWrap');
+
+
+  /* ============ alter Cursor (springende Figur, dreht in Bewegungsrichtung) ============ */
+  (function planeCursor(){
+    const cursor = document.getElementById('cursor');
+    const m0 = window.__nihMouse;                                       // letzte Mauslage von der Ladeseite (Klick auf „enter“)
+    let mx = m0 ? m0.x : innerWidth/2, my = m0 ? m0.y : innerHeight/2, lx = mx, ly = my, angle = 0;
+    const NOSE0 = -90;
+    // pointermove statt mousemove: läuft auch weiter, während GSAP Draggable das Legal-Fenster zieht (dort fallen mousemove-Ereignisse aus)
+    addEventListener('pointermove', (e)=>{ mx = e.clientX; my = e.clientY; });
+    (function frame(){
+      const vx = mx-lx, vy = my-ly, speed = Math.hypot(vx,vy);
+      lx = mx; ly = my;
+      if(speed > 1.1){
+        const t = Math.atan2(vy,vx)*180/Math.PI - NOSE0;
+        let d = ((t-angle+540)%360)-180; angle += d*0.18;
+      }
+      cursor.style.transform = `translate(${mx}px,${my}px) translate(-54.3%,-1.8%) rotate(${angle}deg)`;
+      window.__cursor = { x:mx, y:my, a:angle };                       // Lage der Figur (für das Ausweichen der Herzpunkte)
+      requestAnimationFrame(frame);
+    })();
+  })();
+
+  /* ============ Schreib-Animation + Klick-Sound ============ */
+  const typer = document.getElementById('typer');
+  const TEXT  = 'enjoy your scroll';
+  let audioCtx = null, master = null, started = false, muted = false;
+  const video = document.getElementById('reel');
+
+  function ensureAudio(){
+    if(audioCtx) return;
+    try{
+      // von der Ladeseite geöffnet (index.html schreibt diese Seite in ihr eigenes Dokument): deren AudioContext übernehmen – er wurde
+      // im Klick auf „enter with sound" erzeugt und läuft deshalb in jedem Browser; direkt geöffnet (startpage.html?…) entsteht ein eigener
+      const shared=window.__nihAudio||null;
+      audioCtx = (shared && shared.state!=='closed') ? shared : new (window.AudioContext||window.webkitAudioContext)();
+      master = audioCtx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(audioCtx.destination);
+      if(muted) audioCtx.suspend();                      // Ton aus (z. B. Wahl auf der Ladeseite): Kontext gar nicht erst laufen lassen
+    }catch(_){}
+  }
+
+  // Schreibmaschinen-Ton = Auszug vom Beginn des Tippens in assets/raw/kave_msri-typewriter-sound-effect-312919.mp3
+  // (5.70–10.10 s; davor ist die Datei still) -> assets/audio/typewriter-intro.m4a (4.4 s, 74 KB).
+  // Der Auszug hat genau 17 Anschläge = 17 Zeichen von „enjoy your scroll"; jeder Buchstabe erscheint auf seinem Anschlag
+  // (Zeiten per Onset-Erkennung aus der Datei gemessen, relativ zum Auszug-Beginn).
+  const TW_ONSETS=[0.06,0.415,0.675,0.855,1.005,1.205,1.42,1.575,1.98,2.415,2.65,2.87,3.01,3.395,3.615,3.785,4.015];
+  const TW_LEN=4.3;
+  const TW_SPEED=0.7;                                    // Tippen schneller: alle Anschlag-Zeiten ×0.7 (Ton je Anschlag einzeln verschoben)
+  let twData=null, twBuf=null, twStartAt=0, twPlaying=false;
+  fetch('assets/audio/typewriter-intro.m4a').then(r=>r.arrayBuffer()).then(b=>{ twData=b; }).catch(()=>{});
+  function twDecode(){
+    if(twBuf || !twData || !audioCtx) return Promise.resolve(twBuf);
+    return audioCtx.decodeAudioData(twData.slice(0)).then(b=>(twBuf=b)).catch(()=>null);
+  }
+  // spielt den Auszug ab der aktuellen Tipp-Zeit -> auch wenn der Ton erst mitten im Tippen freigegeben wird, bleibt er synchron
+  // ---- Kamera-Auslöser & Bleistift: echte Aufnahmen (User-MP3s aus assets/raw, zugeschnitten + angeglichen) ----
+  //  shutter.m4a     <- kauasilbershlachparodes-shutter-click-2-494026.mp3 (Stille vorne weg, 0.28 s)
+  //  pencil-loop.m4a <- freesound_community-writing-with-pencil-on-paper-68981.mp3 (1–11 s, durchgehendes Schreiben, als Schleife)
+  const SFX={ shutter:{url:'assets/audio/shutter.m4a', data:null, buf:null},
+              pencil:{url:'assets/audio/pencil-loop.m4a', data:null, buf:null},
+              shield1:{url:'assets/audio/shield-1.m4a', data:null, buf:null},
+              shield2:{url:'assets/audio/shield-2.m4a', data:null, buf:null},
+              fizzy:{url:'assets/audio/fizzy-pour.m4a', data:null, buf:null} };
+  for(const k in SFX) fetch(SFX[k].url).then(r=>r.arrayBuffer()).then(b=>{ SFX[k].data=b; }).catch(()=>{});
+  const sfxReady=()=> audioCtx && master && audioCtx.state==='running';
+  function sfxBuf(k){
+    const x=SFX[k]; if(x.buf || !x.data || !audioCtx) return Promise.resolve(x.buf);
+    return audioCtx.decodeAudioData(x.data.slice(0)).then(b=>(x.buf=b)).catch(()=>null);
+  }
+  function shutterSound(){
+    if(!sfxReady()) return;
+    sfxBuf('shutter').then(buf=>{ if(!buf) return;
+      const src=audioCtx.createBufferSource(), g=audioCtx.createGain(); g.gain.value=0.9;
+      src.buffer=buf; src.connect(g).connect(master); src.start(); });
+  }
+  // Läufer-Schritte: shield-1/-2.m4a <- yodguard-shield_impact-1/-5 (0.7 s, angeglichen) – immer abwechselnd
+  let shieldNext=1;
+  function stepSound(){
+    if(!sfxReady()) return;
+    const k='shield'+shieldNext; shieldNext=3-shieldNext;
+    sfxBuf(k).then(buf=>{ if(!buf) return;
+      const src=audioCtx.createBufferSource(), g=audioCtx.createGain(); g.gain.value=0.14;
+      src.buffer=buf; src.connect(g).connect(master); src.start(); });
+  }
+  // Einschenken: fizzy-pour.m4a <- u_xg7ssi08yr-fizzy-drink-pour-362043.mp3 (0.95–12.5 s, Stille vorne weg).
+  // Läuft, solange sich das Glas bis zum Schaum füllt; Einstieg an der Stelle, die zum Füllstand passt; aus = lange weiche Blende
+  let pour=null;
+  function pourSound(on, fill, fast){
+    if(on && !pour){
+      if(!sfxReady()) return;
+      const token=pour={pending:true};
+      sfxBuf('fizzy').then(buf=>{
+        if(pour!==token) return;
+        if(!buf){ pour=null; return; }
+        const src=audioCtx.createBufferSource(), g=audioCtx.createGain(), t=audioCtx.currentTime;
+        src.buffer=buf; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.14,t+0.05);   // = Lautstärke der Schritte
+        src.connect(g).connect(master); src.start(t, Math.min(fill||0,0.8)*(buf.duration-2));
+        src.onended=()=>{ if(pour && pour.src===src) pour=null; };
+        pour={src,g};
+      });
+    } else if(!on && pour){
+      const p=pour; pour=null; if(p.pending) return;
+      const t=audioCtx.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value,t);
+      // lange, weiche Ausblende: wird langsam leiser (Zeitkonstante 1.2 s -> nach ~5 s verklungen);
+      // fast (Video öffnet sich): sofort aus (60 ms gegen Knacken)
+      p.g.gain.setTargetAtTime(0.0001,t,fast ? 0.06 : 1.2); try{ p.src.stop(t+(fast ? 0.4 : 6)); }catch(_){}
+    }
+  }
+  // Bleistift-Schleife: läuft nur, solange an; Stopp „direkt" (15 ms Blende gegen Knacken)
+  let pen=null, penWanted=false;
+  function pencilSound(on){
+    penWanted=on;
+    if(on && !pen){
+      if(!sfxReady()) return;
+      const token=pen={pending:true};
+      sfxBuf('pencil').then(buf=>{
+        if(pen!==token) return;                                 // inzwischen aus/neu gestartet
+        if(!buf || !penWanted){ pen=null; return; }
+        const src=audioCtx.createBufferSource(), g=audioCtx.createGain(), t=audioCtx.currentTime;
+        src.buffer=buf; src.loop=true; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.5,t+0.03);
+        src.connect(g).connect(master); src.start(t, Math.random()*buf.duration*0.8);   // jedes Mal eine andere Stelle
+        pen={src,g};
+      });
+    } else if(!on && pen){
+      const p=pen; pen=null; if(p.pending) return;
+      const t=audioCtx.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value,t);
+      p.g.gain.linearRampToValueAtTime(0.0001,t+0.015); p.src.stop(t+0.03);
+    }
+  }
+
+  function twPlayNow(){
+    if(twPlaying || !audioCtx || !master || audioCtx.state!=='running') return;
+    twDecode().then(buf=>{
+      if(!buf || twPlaying) return;
+      const off=(performance.now()-twStartAt)/1000;      // Zeit seit Tipp-Beginn (schnelle Zeitachse)
+      if(!twStartAt || off>=TW_LEN*TW_SPEED) return;
+      twPlaying=true;
+      // jeder Anschlag als eigener Ausschnitt auf seine schnellere Zeit gelegt -> Tonhöhe/Klang bleiben, nur dichter;
+      // Ausschnitt endet (20 ms ausgeblendet) spätestens beim nächsten Anschlag
+      const now=audioCtx.currentTime, PRE=0.015;
+      TW_ONSETS.forEach((on,i)=>{
+        const at=on*TW_SPEED-off; if(at<0) return;       // schon getippt (Ton kam erst mitten im Tippen frei)
+        const next=i+1<TW_ONSETS.length ? TW_ONSETS[i+1] : TW_LEN;
+        const dur=Math.min((next-on)*TW_SPEED+PRE, 0.35), t=now+Math.max(0,at-PRE);
+        const src=audioCtx.createBufferSource(), g=audioCtx.createGain(); src.buffer=buf;
+        g.gain.setValueAtTime(1,t); g.gain.setValueAtTime(1,t+dur-0.02); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+        src.connect(g).connect(master); src.start(t, Math.max(0,on-PRE), dur);
+      });
+    });
+  }
+
+  /* ---- Ton an/aus: NUR über den Equalizer oben (kein Hover-Label mehr am Cursor) ----
+     Aus = master-Gain 0 UND AudioContext angehalten (nichts läuft weiter/startet neu) UND alle <video> stumm. */
+  const eq = document.getElementById('eq');
+  const eqWave = ()=>{ eq.textContent = muted ? 'sound on' : 'sound off'; };   // V2: Schrift statt Schallwelle, zeigt, was ein Druck bewirkt
+  function setMute(m){
+    muted = m;
+    if(master) master.gain.value = muted ? 0 : 0.9;
+    if(audioCtx){ try{ muted ? audioCtx.suspend() : audioCtx.resume(); }catch(_){} }
+    document.querySelectorAll('video').forEach(v=>{ if(!v.closest('.vcard')) v.muted = muted; });   // Video-Reihe: regelt der Director selbst
+    eq.classList.toggle('muted', muted);
+    eqWave();
+  }
+  window.__isMuted = ()=>muted;
+  // Ton-Wahl von der Ladeseite (loader.html -> hier, Vorhang-Intro ist Teil dieser Seite), sessionStorage 'nihanzo-sound' = 'on' | 'off'
+  let soundPref=null; try{ soundPref=sessionStorage.getItem('nihanzo-sound'); }catch(_){}
+  // Gerade auf der Ladeseite gewählt (window.__nihSound, nur beim Weg über die Ladeseite gesetzt) hat VORRANG – auch vor ?mute;
+  // ?mute (Testen ohne Ton) und sessionStorage gelten nur, wenn die Startseite direkt geöffnet wird
+  const fromLoader=window.__nihSound;
+  // V2: auf dem Handy startet die Seite OHNE Ton; nur wer auf der Ladeseite eben „with sound“ gewählt hat, hört ihn gleich
+  if(fromLoader!=='on'){ setMute(true); }
+  else { eqWave(); ensureAudio(); try{ audioCtx && audioCtx.resume().catch(()=>{}); }catch(_){} }   // same-origin nach Klick: läuft meist sofort
+  eq.addEventListener('click', ()=>{ ensureAudio(); setMute(!muted); if(!muted) twPlayNow(); });
+
+  /* ---- Sounds automatisch aus beim Verlassen der Seite / Tab wechseln ---- */
+  function suspendAll(){ try{ audioCtx && audioCtx.suspend(); }catch(_){} try{ video && video.pause(); }catch(_){} }
+  function resumeAll(){ if(muted) return; try{ audioCtx && audioCtx.resume(); }catch(_){} }
+  document.addEventListener('visibilitychange', ()=>{ document.hidden ? suspendAll() : resumeAll(); });
+  window.addEventListener('blur', suspendAll);
+  window.addEventListener('focus', resumeAll);
+  window.addEventListener('pagehide', suspendAll);
+  window.addEventListener('beforeunload', suspendAll);
+
+  /* V2 hochkant: Schriftzug steht leicht gebogen auf der dunklen Linie des Hintergrunds. Oberkante der Linie in bg-glas-hoch.webp
+     (941×1672, gemessen): y = 721.9 − 8.2u + 41.2u², u = (x − 470)/470; Bild liegt als cover mittig in #bgPic */
+  function lineUp(){
+    const sp=[...typer.querySelectorAll('span')]; if(!sp.length) return;
+    if(innerWidth>=innerHeight){ sp.forEach(e=>{ e.style.transform=''; }); return; }
+    const r=document.getElementById('bgPic').getBoundingClientRect(); if(!r.width) return;
+    const k=Math.max(r.width/941, r.height/1672), ox=r.left+(r.width-941*k)/2, oy=r.top+(r.height-1672*k)/2;
+    const m=document.createElement('i'); m.style.cssText='display:inline-block;width:0;height:0'; typer.appendChild(m);   // sitzt auf der Grundlinie
+    const base=m.offsetTop; m.remove();
+    const t=typer.getBoundingClientRect(), gap=0.05*parseFloat(getComputedStyle(typer).fontSize);
+    const P=sp.map(e=>[e.offsetLeft+e.offsetWidth/2, e.offsetTop]);
+    sp.forEach((e,i)=>{ const u=((t.left+P[i][0]-ox)/k-470)/470, y=oy+k*(721.9-8.2*u+41.2*u*u)-gap, a=Math.atan((-8.2+82.4*u)/470);
+      e.style.transformOrigin=`50% ${base-P[i][1]}px`; e.style.transform=`translateY(${(y-t.top-base).toFixed(2)}px) rotate(${a.toFixed(4)}rad)`; });
+  }
+  addEventListener('resize', lineUp); if(document.fonts && document.fonts.ready) document.fonts.ready.then(lineUp);
+
+  function type(){
+    twStartAt = performance.now();
+    const render=(n)=>{
+      typer.textContent = '';
+      for(const c of TEXT.slice(0, n)){ const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; typer.appendChild(s); }   // je Buchstabe ein span (Kette überdeckt einzeln)
+      const caret = document.createElement('span');
+      caret.className = 'caret'; caret.textContent = ' ';
+      typer.appendChild(caret);
+      if(innerWidth<innerHeight) for(const c of TEXT.slice(n)){ const s = document.createElement('span'); s.className = 'nc'; s.textContent = c; typer.appendChild(s); }   // V2: Plätze der noch nicht getippten Buchstaben
+      lineUp();
+    };
+    render(0);
+    TW_ONSETS.forEach((t,i)=> setTimeout(()=>render(i+1), t*TW_SPEED*1000));   // Buchstabe i genau auf Anschlag i
+  }
+
+  window.__retype = ()=>{ twPlaying = false; type(); twPlayNow(); };   // Endlos-Scroll: nach dem Sprung an den Anfang neu tippen
+
+  function begin(){
+    ensureAudio();
+    if(!started && !window.__curtainOn){ started = true; type(); }   // erst nach dem Vorhang
+    if(audioCtx && !muted){ (audioCtx.state==='suspended' ? audioCtx.resume() : Promise.resolve()).then(twPlayNow).catch(()=>{}); }
+  }
+  // Autoplay-Regeln: Ton erst nach erster Nutzer-Interaktion
+  window.addEventListener('pointerdown', begin, {once:true});
+  window.addEventListener('keydown',    begin, {once:true});
+  window.addEventListener('wheel',      begin, {once:true, passive:true});
+  // Ohne Ton trotzdem tippen, falls 1.2s keine Interaktion kommt
+  // (Ton-Wahl „on“ und AudioContext läuft schon -> mit Schreibmaschinen-Ton)
+  setTimeout(()=>{ if(window.__curtainOn) return;                     // Vorhang ruft begin() selbst auf
+    if(!started){ if(!muted && audioCtx && audioCtx.state==='running'){ begin(); return; }
+    started = true; type(); } }, 1400);
+
+  /* ============ Scroll-Director: Kamera-Fahrt -> Galerie (ein rAF-Loop) ============ */
+  (function scrollDirector(){
+    const stage       = document.querySelector('.stage');
+    const chainWrap   = document.querySelector('.chainWrap');
+    const chainImg    = document.querySelector('.chain');
+    const cam         = document.getElementById('camera');
+    const videoPlayer = document.getElementById('videoPlayer');
+    const centerpic   = document.getElementById('centerpic');
+    const cpOrig      = document.getElementById('cpOrig');
+    const cpSketch    = document.getElementById('cpSketch');   // Kasten 1: rotes Buntstift-Bild (+ Bleistift-Geräusch)
+    const cpAnime     = document.getElementById('cpAnime');    // Kasten 3: Anime-Bild (ohne Ton)
+    const boxes       = ['box1','box2','box3','box4'].map(id=>document.getElementById(id));
+    const eqEl        = document.getElementById('eq');
+    const runner      = document.getElementById('runner');
+    const tire        = document.getElementById('tire'), bgPic=document.getElementById('bgPic'), bgWhite=document.getElementById('bgWhite');
+    // Umriss (konvexe Hülle) des Reifens in Anteilen der Bildgröße um die Mitte – damit er an der Kurve anliegt
+    const TIRE_HULL=[-.498,.019,-.482,-.052,-.463,-.122,-.435,-.191,-.397,-.255,-.353,-.317,-.299,-.372,-.237,-.422,-.164,-.459,
+      -.086,-.486,-.003,-.499,.082,-.495,.165,-.48,.246,-.457,.317,-.418,.378,-.368,.425,-.308,.458,-.242,.48,-.172,.496,-.101,
+      .498,-.029,.487,.042,.468,.113,.444,.182,.41,.248,.368,.311,.316,.368,.256,.419,.185,.458,.106,.485,.023,.499,-.06,.487,
+      -.139,.461,-.215,.429,-.289,.393,-.356,.349,-.411,.294,-.452,.23,-.479,.162,-.496,.091];
+    const TIRE_N=49, TIRE_COLS=7;                    // Roll-Bildfolge (reifen-roll.webp)
+    // Bahn = INNENkante der rechten Kante der linken Ellipse in bg-glas.webp (= Rand der weißen Fläche, Bildpixel 1672×941,
+    // gemessen); unten (ab y 800) die Oberkante der dicken Linie, die flacher nach links weiterläuft. Oben und unten entlang
+    // der Tangente verlängert (dort verdecken Häuser bzw. Blumen den Reifen)
+    const TIRE_PTS=[77,-300, 340,40, 371,80, 397,120, 420,160, 439,200, 455,240, 467,280, 476,320, 481,360, 481,400, 477,440,
+      467,480, 455,520, 438,560, 415,600, 387,640, 352,680, 310,720, 261,760, 198,800, 170,811, 140,824, 110,838, 80,850,
+      40,865, 0,877, -400,977];
+    let tireGeo=null;
+    function tireGeom(){                             // dichte Bahn der Reifenmitte in Bildschirm-px (neu nur bei Größenänderung)
+      const w=tire.offsetWidth, h=tire.offsetHeight;
+      let r=bgPic.getBoundingClientRect(); if(!r.width) r={left:0, top:0, right:innerWidth, bottom:innerHeight, width:innerWidth, height:innerHeight};
+      const key=[innerWidth,innerHeight,w,h,r.left,r.top,r.width,r.height].join();
+      if(tireGeo && tireGeo.key===key) return tireGeo;
+      // V2: hochkant liegt bg-glas-hoch.webp (= bg-glas 90° nach rechts gedreht, 941×1672): Punkt (x,y) -> (941−y, x). Die Kante ist dort eine
+      // Schale; der Reifen fährt sie andersherum: oben links hinter den Blumen hervor, durch die Schale, rechts hinaus
+      const pt=PT(), IW=pt?941:1672, IH=pt?1672:941;
+      const k=Math.max(r.width/IW, r.height/IH), ox=r.left+(r.width-IW*k)/2, oy=r.top+(r.height-IH*k)/2;   // cover, mittig
+      const n=TIRE_PTS.length/2, P=[];
+      for(let i=0;i<n;i++){ const x=TIRE_PTS[2*i], y=TIRE_PTS[2*i+1]; P.push(pt ? [ox+k*(941-y), oy+k*x] : [ox+k*x, oy+k*y]); }
+      if(pt) P.reverse();
+      // Messpunkte in gleichmäßigen 3-px-Schritten verbinden und zweimal glätten (gleitender Mittelwert). Vorher Catmull-Rom:
+      // an den langen Verlängerungsstücken bildete sie winzige Schleifen -> Normale kippte -> Reifen sprang 1 Bild lang
+      // auf die andere Seite der Linie (= das Aufflackern unten/oben)
+      let C=[];
+      for(let i=0;i<n-1;i++){ const a=P[i], b=P[i+1], st=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));
+        for(let j=0;j<st;j++) C.push([a[0]+(b[0]-a[0])*j/st, a[1]+(b[1]-a[1])*j/st]); }
+      C.push(P[n-1]);
+      const avg=(A,R)=>A.map((_,i)=>{ let sx=0,sy=0,c=0; for(let q=-R;q<=R;q++){ const v=A[cl(i+q,0,A.length-1)]; sx+=v[0]; sy+=v[1]; c++; } return [sx/c,sy/c]; });
+      C=avg(avg(C,6),6);
+      // Mitte = Kurvenpunkt + Stützweite des Umrisses entlang der Innen-Normalen (nach links) -> Reifen läuft innen an der Linie
+      const M=[]; let sAcc=0;
+      for(let i=0;i<C.length;i++){ const p=C[Math.max(0,i-3)], q=C[Math.min(C.length-1,i+3)];
+        let tx=q[0]-p[0], ty=q[1]-p[1]; const L=Math.hypot(tx,ty)||1; tx/=L; ty/=L;
+        const nx=pt?ty:-ty, ny=pt?-tx:tx; let d=0;                                        // V2: andere Fahrtrichtung -> Innenseite gespiegelt
+        for(let j=0;j<TIRE_HULL.length;j+=2) d=Math.max(d, -(TIRE_HULL[j]*w*nx + TIRE_HULL[j+1]*h*ny));
+        d-=3;                                                                          // 3 px in die Linie hinein (liegt satt auf)
+        if(i) sAcc+=Math.hypot(C[i][0]-C[i-1][0], C[i][1]-C[i-1][1]);
+        M.push({x:C[i][0]+d*nx, y:C[i][1]+d*ny, s:sAcc}); }
+      // sichtbarer Abschnitt: ab dem Hervorkommen unter den Bergen bis hinter Bronze (unten) bzw. Blumen (links)
+      const hidden=(m)=> m.y+h/2 < r.top || m.y-h/2 > r.bottom || m.x+w/2 < r.left || m.x-w/2 > r.right;
+      let i0=0; while(i0<M.length-1 && hidden(M[i0+1])) i0++;
+      let i1=M.length-1; while(i1>i0 && hidden(M[i1-1])) i1--;
+      return tireGeo={key, M, s0:M[i0].s, s1:M[i1].s, w, h};
+    }
+    const PT=()=>innerWidth<innerHeight;   // V2: Hochformat?
+    const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const smooth=(u)=>u*u*(3-2*u);
+    const LENS=[0.49058,0.57347];        // Linsenmitte im camera-fly.webp (= 48.9%/58.9% im Bild ohne Rand)
+    const CHX=0.715, CHY=0.647;
+    chainWrap.style.transformOrigin = (CHX*100)+'% '+(CHY*100)+'%';
+    // Maße der Startsequenz EINMAL messen (und bei resize) statt in jedem Frame (vermeidet erzwungene Layouts)
+    const CH_K=2.5;                         // Layout-Überhöhung der Kette (siehe .chainWrap)
+    const START_K=0.81;                     // Kette + Kamera am Anfang 2 × 10 % kleiner (CSS-Breite ×0.81); Ende der Fahrt unverändert
+    const SG={CX:0,CY:0,loopX:0,loopY:0,camW:0,camH:0,chTx:0,chTy:0};
+    function measureStart(){
+      SG.CX=innerWidth/2; SG.CY=innerHeight/2;
+      const LW=chainWrap.offsetWidth, LH=chainWrap.offsetHeight;          // Layoutgröße (2.5×)
+      const cwW=LW/CH_K, cwH=LH/CH_K;                                     // sichtbare Größe bei Zoom 1
+      // größtes Kettenglied (Kamera sitzt darin); linkes Ende der Kette immer bei 29.5vw = direkt am „scroll“ von „enjoy your
+      // scroll“ (Text endet bei 29vw) – auch wenn die Kettenbreite an ihre Grenzen (clamp) stößt, z. B. auf großen Bildschirmen
+      SG.loopX=(PT() ? (innerWidth-cwW)/2+0.03*innerWidth : 0.295*innerWidth)+CHX*cwW;   /* V2: hochkant Kette mittig, Text steht darüber */ SG.loopY=SG.CY+(CHY-0.5)*cwH+(PT() ? 0.1*innerHeight : 0);   /* V2: Kette + Kamera 10 % tiefer (User), wie .typer */
+      // Box-Ecke liegt bei (CX,CY) (left/top 50%); Verschiebung so, dass das Kettenloch (= transform-origin) auf loopX/Y liegt
+      SG.chTx=SG.loopX-SG.CX-CHX*LW; SG.chTy=SG.loopY-SG.CY-CHY*LH; SG.LW=LW; SG.LH=LH;
+      SG.camW=cam.offsetWidth; SG.camH=SG.camW*917/1111;                  // unabhängig davon, ob das Bild schon geladen ist
+    }
+    measureStart(); addEventListener('load', measureStart, {once:true});
+
+    // Anteil der Kamerafahrt an der Gesamtstrecke (Rest = Galerie); langsamerer Scroll
+    const CAM_VH=2.6, GAL_VH=52.0, F=CAM_VH/(CAM_VH+GAL_VH);   // GAL_VH 38 + 10 für Fahrt + Würfel (HRT 12, 2 davon überlappen die Fotos) + 2 Endlos-Übergang + 2 Reifen
+    // Galerie (g = 0..1): Video langsam nach links raus; Zug aus 4 gleichen Kästen, box1 führt (früher)
+    // TRAIN_END = Zug (inkl. letzter Kasten) hat den Viewport verlassen
+    const K=13/GAL_VH;                               // Werte waren für GAL 13 getunt -> gleiche Geschwindigkeit in vh
+    const VID_EXIT=0.24*K, TRAIN_SPAN=0.66*K;
+    let TRAIN_START=0.05, TRAIN_END=TRAIN_START+TRAIN_SPAN;   // TRAIN_START setzt sizeBoxes: erst wenn das Motiv voll da ist
+    // Läufer-Daumenkino (transparente Vorlage): 64 Frames (8x8), letzter sichtbarer = 53. Frame-0 = sitzende Skulptur.
+    const STAND_SEQ=[0,1,4,5,6,7];                 // Aufsteh-Bilder (ohne 2/3 = weißer Stuhl)
+    let RUN_START=0.61, STAND_END=0.73, TIRE_START=0.75, lastRunFrame=-1;
+    const TIRE_SPAN=2.0/GAL_VH;                    // Reifen fährt die Ellipsen-Kante hinunter (nach dem Läufer, vor dem Glas)
+    const tireU=(tr)=>tr*(0.6+0.4*tr);             // Weganteil (leicht beschleunigend)
+
+    /* V2: Video-Reihe statt Glas + Karussell: je Video VID_STEP Bildschirmhöhen Scrollweg; u = welches Video gerade in der Mitte steht (0..3) */
+    const VID_STEP=1.1, VD=VID_STEP/(SC.LEN*(1-F));
+    let VID_START=0.8, VID_LEN=0.2, VG={w:300,h:169,pitch:400,u0:-1.2};   // setzt sizeBoxes
+    const PHO_SPAN=10.0/GAL_VH;                    // Foto-Galerie: 9 Bilder über 10 Bildschirmhöhen
+    const HRT_SPAN=12.0/GAL_VH;                    // Würfel-Szene: Objekte erscheinen + Kamerafahrt an ihnen vorbei bis zum Würfel (vorher 16)
+    const HRT_LEAD=0.2*PHO_SPAN;                   // davon überlappt: beginnt, während das letzte Foto verschwindet (ph 0.8..1)
+    const LOOP_VH=1.6;                             // Endlos-Scroll: Weißblende nach dem Würfel, dann Sprung an den Anfang
+    const HRT_EARLY=(PT() ? 0.014 : 0.052)*PHO_SPAN;   /* V2: hochkant ohne Bronze-Rand ist das letzte Foto länger zu sehen -> Figuren entsprechend später */                // Figuren erscheinen bei ph 0.948 = noch ~20 % des letzten Fotos über dem Bronze-Band (gemessen bei 1710×946; vorher 0.962)
+    window.__heart={t:0, lead:(HRT_LEAD-HRT_EARLY)/HRT_SPAN, on:false};
+    let heartLoaded=false;
+    function loadHeart(){ if(heartLoaded) return; heartLoaded=true;
+      const sc=document.createElement('script'); sc.type='module'; sc.src='js/heart-mobile-v2.js'; document.body.appendChild(sc); }
+    const photoGal=document.getElementById('photoGal'), pcards=[...photoGal.querySelectorAll('.pcard')];
+    const PAR=[1.5,1.332,1.5,1.5,1.5,1.5,1.5,1.5,1.48];   // Seitenverhältnisse der Fotos
+    let photosLoaded=false;
+    const cards=[...document.querySelectorAll('.vcard')], cardVids=cards.map(c=>c.querySelector('video'));
+    const VN=cards.length, vidStage=document.getElementById('vidStage'), vidCv=document.getElementById('vidGl'),
+          VGL=window.__vidGL ? __vidGL(vidCv, VN) : null;
+    if(!VGL) vidStage.classList.add('nogl');
+    const vCv=[], vAt=[], vReady=cards.map(()=>0), vGo=cards.map(()=>false);
+    let vidAct=-1, vidTry=0, vidDenied=false, vidNoSnd=false, vidFree=false, vidU=null, vidT=0, vidV=0, vidOpen=-1, vidPosters=false;
+    cards.forEach((c,i)=>{ const v=cardVids[i], cv=document.createElement('canvas'); cv.width=640; cv.height=360; c.append(cv); vCv[i]=cv;
+      __film.watch(v);
+      v.addEventListener('ended',()=>{ v.currentTime=0; if(i===vidAct && !window.__vpOpen) v.play().catch(()=>{}); });   // ganz durchgelaufen -> wieder von vorne
+      // Antippen: aktuelles Bild für den Übergang in den Player merken (dieser Klick läuft vor dem des Players)
+      c.addEventListener('click',()=>{ if(!c.classList.contains('front')) return; vidOpen=i; if(v.readyState>=2 && vGo[i]){ cv.getContext('2d').drawImage(v,0,0,640,360); cv.classList.add('on'); } }); });
+    let Wc=360, Hc=500;   // Kastenmaße = Motiv-Layoutmaße (per sizeBoxes gesetzt)
+    let FIG=0.85;         // V2: hochkant 0.6375 (Statue 25 % kleiner, User), gesetzt in sizeBoxes
+                               // sichtbare Motivgröße = FIG·Wc (CSS .centerpic scale(.85)); Kästen & Glas behalten die volle Größe
+    // Equalizer sitzt jetzt fix mittig oben am Viewport-Rand (siehe CSS) – keine Wanderung mehr
+
+    let pageW=-1, wrapping=false, targetP=0, curP=-1, videoShown=false, videoPlaying=false, shutterArmedOff=false, pencilOn=false;
+    function sizeBoxes(){ FIG=PT() ? 0.6375 : 0.85; Wc=centerpic.offsetWidth||Wc; Hc=centerpic.offsetHeight||Hc;
+      for(const b of boxes){ b.style.width=Wc+'px'; b.style.height=Hc+'px'; }
+      // RUN_START = g, bei dem box4 (letzter Kasten) mit der rechten Kante die linke Motivkante (Hörnerbreite) passiert
+      const ttRun=(innerWidth/2 + (4+FIG/2)*Wc)/(innerWidth + 4*Wc);
+      // Zug startet erst, wenn die rechte Videokante 80px links der Hörner ist (Skulptur ganz frei): smoothstep invertieren
+      const vW=videoPlayer.offsetWidth||1000, vR=document.getElementById('holeVideo').getBoundingClientRect().right;
+      const need=cl((vR-innerWidth/2+FIG*Wc/2+80)/(vW+20),0,1);
+      TRAIN_START=(0.5-Math.sin(Math.asin(1-2*need)/3))*VID_EXIT; TRAIN_END=TRAIN_START+TRAIN_SPAN;
+      RUN_START=TRAIN_START + ttRun*(TRAIN_END-TRAIN_START); STAND_END=RUN_START+0.12*K;
+      const RATE=(innerWidth+4*Wc)/(TRAIN_END-TRAIN_START);
+      // Reifen startet, wenn der Läufer fast hinter den Blumen ist (Figur-Rechtskante ≈ 0.92 der Zellbreite noch 10 % der
+      // Breite vor der tiefsten Blumen-Einbuchtung = linke Videokante); das Glas kommt, sobald der Reifen im letzten Drittel ist
+      const flowL=document.getElementById('holeVideo').getBoundingClientRect().left;
+      // V2: Maße der Video-Reihe: so breit wie die Fotos; Nachbarn schauen oben/unten herein
+      { const H=innerHeight, w=PT() ? Math.min(innerWidth-20, 0.887*H) : Math.min(innerWidth-20, 0.7*H*16/9), h=w*9/16, pitch=Math.max(0.5*H, 1.3*h);
+        VG={w, h, pitch, u0:-(H/2+h/2+30)/pitch}; VID_LEN=(VN-1+0.3-VG.u0)*VD; if(VGL) VGL.resize(innerWidth, H); }
+      const CAP=1-VID_LEN-PHO_SPAN-(HRT_SPAN-HRT_LEAD)-(0.4+LOOP_VH)/GAL_VH;
+      TIRE_START=Math.min(STAND_END + (innerWidth/2 + 0.42*runner.offsetWidth - flowL - innerWidth*0.10)/RATE, CAP-TIRE_SPAN);
+      VID_START=TIRE_START+0.9*TIRE_SPAN;             // erstes Video kommt, wenn der Reifen fast draußen ist
+    }
+    function onScroll(){ targetP=SC.P; }
+    addEventListener('scroll', onScroll, {passive:true});
+    addEventListener('resize', ()=>{ measureStart(); onScroll(); sizeBoxes(); });
+    if('scrollRestoration' in history) history.scrollRestoration='manual';
+    SC.cur=()=>Math.max(0,curP); SC.stop=()=>F+(HRT_G()+HRT_SPAN)*(1-F); SC.snaps=()=>cards.map((_,i)=>F+(VID_START+(i-VG.u0)*VD)*(1-F));   // V2: Vorlauf-Grenze + Halt am Würfel
+    onScroll(); sizeBoxes();
+
+    // --- Direkt-Einstieg zum Bearbeiten: startpage.html?at=glas (oder ?g=0.55 für eine genaue Galerie-Position) ---
+    //     springt ohne Durchfahrt an die Stelle (curP wird direkt gesetzt)
+    (function jumpTo(){
+      const q=new URLSearchParams(location.search);
+      const AT={ video:()=>0.01, galerie:()=>TRAIN_START, laeufer:()=>RUN_START-0.02, reifen:()=>TIRE_START,
+                 videos:()=>VID_START-VG.u0*VD, karussell:()=>VID_START-VG.u0*VD,
+                 fotos:()=>VID_START+VID_LEN+0.03, herz:()=>VID_START+VID_LEN+PHO_SPAN-HRT_LEAD+0.002,
+                 wuerfel:()=>VID_START+VID_LEN+PHO_SPAN-HRT_LEAD+0.985*HRT_SPAN };
+      let gJ = q.has('g') ? parseFloat(q.get('g')) : (AT[q.get('at')] ? AT[q.get('at')]() : null);
+      if(gJ==null || isNaN(gJ)) return;
+      const go=()=>{
+        const P=F+cl(gJ,0,1)*(1-F); SC.to(P); targetP=P; curP=P; if(P>=F) shutterArmedOff=true; };   // Sprung: kein Auslöser-Klick
+      go(); addEventListener('load', go, {once:true});
+    })();
+
+    const CAM_K=0.85*0.95;                                // Kamera durchgehend kleiner (−15 %, dann nochmal −5 %; Verhältnis gleich -> Kette unverändert)
+    const P=1100, SC0=0.09*CAM_K*START_K, SCEND=4.30*CAM_K, ZBASE=SCEND/SC0;   // Start kleiner, Ende gleich -> Zoom etwas stärker
+    // Start wie früher sofort, aber weich: Tempo wächst über die ersten SLOW_A der Kamerastrecke von 0 an (SLOW_D = SLOW_A/2
+    // -> Anfangstempo 0, danach gleichmäßig, Ende unverändert: slowStart(1) = 1)
+    const SLOW_A=0.22, SLOW_D=SLOW_A/2;
+    const slowStart=(p)=>{ const u=Math.min(p/SLOW_A,1); return (p - SLOW_D*(1-(1-u)*(1-u)))/(1-SLOW_D); };
+    const CUT=0.80;   // Auslöser-Moment = harter Schnitt: Kamera + Kette weg, Video im Loch da
+
+    // „enjoy your scroll“ verschwindet erst, wenn die wachsende Kette es überdeckt: Buchstabe für Buchstabe von rechts (ganze
+    // Buchstaben-spans unsichtbar), sobald die linke Kante der Kette AUF TEXTHÖHE über die Mitte des Buchstabens kommt. Linke Kante je Bildzeile einmal aus dem
+    // Alpha-Kanal von chain-fly-4k.webp gelesen (verkleinert, nur deckende Kette > 160, ohne den eingebackenen Schatten).
+    let chainLeft=null, typerBox=null, letterKey='', allCoveredZ=Infinity;
+    // Wird die Startseite über die Ladeseite ins Dokument geschrieben, kann das Bild „fertig“, aber noch nicht dekodiert sein
+    // (leere Pixel) -> dann NICHT merken, sondern im nächsten Bild erneut versuchen (coverTyper ruft das, solange nötig)
+    function readChainLeft(){
+      if(chainLeft || !chainImg.complete || !chainImg.naturalWidth) return;
+      try{
+        const w=366, h=Math.round(w*chainImg.naturalHeight/chainImg.naturalWidth), c=document.createElement('canvas');
+        c.width=w; c.height=h; const g=c.getContext('2d', {willReadFrequently:true}); g.drawImage(chainImg,0,0,w,h);
+        const d=g.getImageData(0,0,w,h).data, L=new Float32Array(h).fill(Infinity); let n=0;
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>160){ L[y]=x/w; n++; break; }
+        if(n>h*0.2) chainLeft=L;
+      }catch(_){}
+    }
+    chainImg.complete ? readChainLeft() : chainImg.addEventListener('load', readChainLeft, {once:true});
+    function coverTyper(Z, cut){
+      const ch=typer.querySelectorAll('.ch'), shown=ch.length;
+      if(!shown) return;
+      // V2 hochkant: der Text steht ÜBER der Kette, sie überdeckt ihn nicht -> er verschwindet mit dem Scrollen Buchstabe für Buchstabe von hinten
+      if(PT()){
+        const n=cut ? 0 : Math.ceil((1-cl((Z-1.15)/1.15,0,1))*17);
+        ch.forEach((sp,k)=>{ const v=k>=n?'hidden':''; if(sp.style.visibility!==v) sp.style.visibility=v; });
+        const caret=typer.querySelector('.caret'); if(caret) caret.style.visibility=n<17?'hidden':'';
+        return;
+      }
+      if(!chainLeft) readChainLeft();
+      // Lage der Buchstaben (fest stehender Text) nur neu messen, wenn sich Text oder Fenstergröße ändern
+      const key=shown+'/'+innerWidth+'/'+innerHeight;
+      if(!typerBox || key!==letterKey){
+        letterKey=key; allCoveredZ=Infinity; const r=typer.getBoundingClientRect(), mids=[];
+        ch.forEach((s)=>{ const b=s.getBoundingClientRect(); mids.push((b.left+b.right)/2); });
+        typerBox={top:r.top, bottom:r.bottom, mids};
+      }
+      // Bildschirm-Rechteck des Kettenbilds (Box-Ecke bei CX/CY, Zoom s um den Ursprung CHX/CHY, Bild mit Rand: s. .chain)
+      const s=Z/CH_K, bw=s*SG.LW, bh=s*SG.LH;
+      const bx=SG.CX+CHX*SG.LW+SG.chTx-CHX*bw, by=SG.CY+CHY*SG.LH+SG.chTy-CHY*bh;
+      const iw=1.11722*bw, ih=1.17978*bh, il=bx-0.05861*bw, it=by-0.08989*bh;
+      let u=0.06;                                                // Notlösung ohne Umriss: ungefähre linke Kettenkante
+      if(chainLeft){
+        const H=chainLeft.length;
+        const t0=typerBox.top+(typerBox.bottom-typerBox.top)*0.25, t1=typerBox.bottom-(typerBox.bottom-typerBox.top)*0.25;   // Schriftband
+        const r0=Math.max(0,Math.floor((t0-it)/ih*H)), r1=Math.min(H-1,Math.ceil((t1-it)/ih*H));
+        u=Infinity; for(let y=r0;y<=r1;y++) if(chainLeft[y]<u) u=chainLeft[y];
+      }
+      // einmal ganz überdeckt -> bei noch stärkerem Zoom bleibt alles weg (Löcher der Kette bringen nichts zurück); Schnitt: weg
+      let cover = il+u*iw;
+      if(cut || Z>=allCoveredZ) cover=-Infinity;
+      else if(ch.length && typerBox.mids[0]>=cover) allCoveredZ=Z;
+      // ganze Buchstaben ausblenden (nicht abschneiden: sonst bleibt z. B. der Bogen des j unter dem n stehen)
+      let any=false;
+      ch.forEach((sp,k)=>{ const hide=typerBox.mids[k]>=cover; any=any||hide; const v=hide?'hidden':'';
+        if(sp.style.visibility!==v) sp.style.visibility=v; });
+      const caret=typer.querySelector('.caret'); if(caret) caret.style.visibility=any?'hidden':'';
+    }
+
+    function applyCamera(p){
+      // EIN gemeinsamer exponentieller Zoom-Faktor: Kette und Kamera wachsen im festen Verhältnis (gleichmäßig wirkend)
+      const Z = Math.pow(ZBASE, p);
+      const cut = p>=CUT;                                   // Auslöser = harter Schnitt aufs Video
+      typer.style.opacity = '1'; coverTyper(Z, cut);        // „enjoy your scroll“ verschwindet Buchstabe für Buchstabe unter der Kette
+      // Kette: 2D-Zoom um das Kettenloch = exakt die frühere Perspektiv-Projektion (translateZ), ohne 3D-Kontext
+      chainWrap.style.transform = `translate(${SG.chTx.toFixed(1)}px,${SG.chTy.toFixed(1)}px) scale(${(Z/CH_K).toFixed(5)})`;
+      chainWrap.style.visibility = cut ? 'hidden' : '';
+      // Kamera: driftet Loch -> Mitte, Fokus wandert Mitte -> Linse, Größe = SC0·Z
+      const s = SC0 * Z;
+      const dc = smooth(cl(p/0.55,0,1));
+      const tx = SG.loopX + (SG.CX-SG.loopX)*dc, ty = SG.loopY + (SG.CY-SG.loopY)*dc;
+      const fl = smooth(cl((p-0.55)/0.27,0,1));
+      const fx = 0.5 + (LENS[0]-0.5)*fl, fy = 0.5 + (LENS[1]-0.5)*fl;
+      cam.style.transform = `translate(${(tx - fx*SG.camW*s).toFixed(1)}px,${(ty - fy*SG.camH*s).toFixed(1)}px) scale(${s.toFixed(4)})`;
+      cam.style.visibility = cut ? 'hidden' : '';
+      // Fotoauslöser vor der (noch scharfen) Linse – im selben Frame wie der Schnitt
+      if(cut && !shutterArmedOff){ shutterArmedOff=true; if(window.shutterSound) shutterSound(); }
+      if(p<CUT-0.06) shutterArmedOff=false;
+    }
+
+    // ================= Foto-Fächer (Leporello, Ref markclennon.com/motion) =================
+    // Kette aus starren Karten, Kante an Kante (Unterkante j+1 = Oberkante j), Bild 0 unten.
+    // Winkel hängt NUR stetig vom Abstand d = j − kEff zur offenen Stelle ab -> keine Sprünge:
+    //   |d|<=1: −PH1·d (Nachbarn klappen mit der Außenkante her), danach stetiger Zickzack weg/her
+    //   (Übergang über FLACH, nie über hochkant -> Kettenpositionen bleiben stetig).
+    // Die offene Stelle liegt immer in der Loch-Mitte (= Perspektiv-Zentrum) -> jedes Bild sieht gleich aus.
+    const FAN_PH1=70, FAN_PH2=84;
+    function fanAngle(d){
+      const a=Math.abs(d), sg=Math.sign(d);
+      if(a<=1) return -FAN_PH1*d;
+      const t=a-1, n=Math.floor(t), f=smooth(t-n);
+      const v=(m)=> (m%2===0) ? -FAN_PH1 : FAN_PH2;        // her, weg, her, …
+      return sg*(v(n)+(v(n+1)-v(n))*f);
+    }
+    // ---- Galerie-Variante: STANDARD = Rad wie markclennon.com/motion (layoutWheel).
+    //      Die alte Leporello-Version gibt es nur noch mit startpage.html?fan=leporello.
+    const FAN_FLIP = new URLSearchParams(location.search).get('fan')!=='leporello';
+    // ---- Rad exakt nach markclennon.com/motion (MotionListing.coverFlowStyleVectical, three.js → CSS übertragen) ----
+    // Alle Bilder sitzen als Schaufeln auf einem Rad (Schritt 2π/n, n≥10). Winkel ce = se·step − 270°,
+    // y = cos(ce)·R, z = sin(ce)·R, Drehung = ce; das aktuelle Bild (|se|<1) dreht zusätzlich (1−|se|)·−90° flach zur Kamera
+    // und rückt 20 Einheiten zurück. Sichtbar nur |se|<3, kein Ausblenden. Proportion wie die Referenz auf großen
+    // Bildschirmen: R = 0.58·Bildbreite, Kamera-Abstand zur Front = 1.8·Bildbreite. Beim Umklappen etwas Platz:
+    // oben ≈0.038·B (wie Ref), unten schieben wir umgeklappte Bilder um 0.098·B nach unten (sonst decken sie den
+    // hochkant stehenden Streifen) -> unten ≈0.013·B Kreis-Hintergrund sichtbar (Maße aus Beispielbild).
+    // Unterschied: se = kEff − j (statt j − current) -> die Bilder kommen bei uns von OBEN und laufen nach unten.
+    function layoutWheel(kEff, CY, W, CX){
+      const N=pcards.length, n=Math.max(N,10), step=2*Math.PI/n, D2R=Math.PI/180;
+      const R=0.58*W, Hc=W/1.5, DROP=0.098*W;                          // alle Karten 3:2 (Bild füllt per object-fit)
+      photoGal.style.perspective=(1.8*W).toFixed(0)+'px';
+      let bottom=-1e9;
+      for(let j=0;j<N;j++){
+        const c=pcards[j], se=kEff-j, ae=Math.abs(se);
+        if(ae>=3){ c.style.visibility='hidden'; continue; }
+        c.style.visibility='visible';
+        const ce=se*step-270*D2R;
+        let rot=ce, y3=Math.cos(ce)*R, z3=Math.sin(ce)*R;
+        if(ae<1){ rot+=(1-ae)*-90*D2R; z3+=(1-ae)*-20*(R/450); }
+        const y=CY-y3+DROP*smooth(cl((se-0.75)/0.5,0,1)), z=z3-R;   // three (y oben) -> CSS (y unten); Front auf z≈0; umgeklappte etwas tiefer
+        c.style.width=W.toFixed(1)+'px'; c.style.height=Hc.toFixed(1)+'px';
+        c.style.transform=`translate3d(${(CX-W/2).toFixed(1)}px,${(y-Hc/2).toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(-rot/D2R).toFixed(2)}deg)`;
+        // Reihenfolge: das gehende Bild bleibt vorne, bis es hochkant ist (se<0.714 ≙ 90°); erst danach liegt das
+        // kommende Bild vorne -> kein ruckartiges Nach-vorne-Springen des neuen mittleren Bildes
+        c.style.zIndex = (se>=0 && se<0.714) ? '3000' : (se<0 && se>-1) ? '2900' : String(2000+Math.round(z));
+        c.style.filter='none'; c.style.opacity='1';
+        if(j===0) bottom=y+Hc/2*Math.abs(Math.cos(rot));
+      }
+      return { bottom };
+    }
+    function layoutFan(ph, CX, CY, hx, hy){
+      const N=pcards.length, W=PT() ? Math.min((innerWidth-20)/0.986, 0.9*innerHeight) : Math.min(hx*1.05, hy*1.8), H=PAR.map(a=>W/a);
+      // flip: in EINEM Rutsch – kEff läuft linear von −3 (Bild 1 noch hinter dem oberen Kissen) bis N+2 (letztes unten weg)
+      if(FAN_FLIP){
+        // (1) Galerie kommt wie zuvor als Ganzes von oben herunter (Bild 1 offen), schiebt dabei das Karussell weg,
+        // (2) danach dreht das Rad in EINEM Rutsch weiter, bis das letzte Bild umgeklappt ist (se=1),
+        // (3) dann fährt die Galerie als Ganzes nach unten raus (hinter das untere Kissen)
+        const E=0.15, X=0.12, Y0=CY-hy-H[0]/2-30, x=cl(ph/E,0,1);
+        let Yw=Y0+(CY-Y0)*(1-(1-x)*(1-x));
+        const kW=cl((ph-0.8*E)/(1-X-0.8*E),0,1)*N;
+        if(ph>1-X){ const xe=(ph-(1-X))/X; Yw=CY+(hy+60)*xe*xe; }  // easeIn: langsam los, dann raus
+        return layoutWheel(kW, Yw, W, CX);
+      }
+      // (1) Bild 1 fährt offen von oben in die Mitte, (2) dort klappen alle nacheinander auf, (3) das letzte fährt unten raus
+      const Y0=CY-hy-H[0]/2-30, Y1=CY+hy+H[N-1]/2+30, E=0.12;
+      let Yf, kLin;
+      if(ph<E){ const x=ph/E; Yf=Y0+(CY-Y0)*(1-(1-x)*(1-x)); kLin=0; }
+      else if(ph<1-E){ Yf=CY; kLin=(ph-E)/(1-2*E)*(N-1); }
+      else { const x=(ph-(1-E))/E; Yf=CY+(Y1-CY)*x*x; kLin=N-1; }
+      const kI=Math.min(Math.floor(kLin),N-2), fr=kLin-kI;
+      const kEff = kLin>=N-1 ? N-1 : kI + smooth(cl((fr-0.12)/0.76,0,1));   // Leporello: kurz verweilen, dann aufklappen
+      const R=H.map((_,j)=>fanAngle(j-kEff)*Math.PI/180);
+      const cy=[0], cz=[0];
+      for(let j=1;j<N;j++){
+        cy[j]=cy[j-1]-H[j-1]/2*Math.cos(R[j-1])-H[j]/2*Math.cos(R[j]);
+        cz[j]=cz[j-1]-H[j-1]/2*Math.sin(R[j-1])-H[j]/2*Math.sin(R[j]);
+      }
+      const j0=Math.floor(kEff), j1=Math.min(j0+1,N-1), fk=kEff-j0;
+      const offY=Yf-(cy[j0]+(cy[j1]-cy[j0])*fk), offZ=-(cz[j0]+(cz[j1]-cz[j0])*fk);   // offene Stelle -> Mitte, z=0
+      for(let j=0;j<N;j++){
+        const c=pcards[j], deg=R[j]*180/Math.PI;
+        c.style.width=W.toFixed(1)+'px'; c.style.height=H[j].toFixed(1)+'px';
+        c.style.transform=`translate3d(${(CX-W/2).toFixed(1)}px,${(cy[j]+offY-H[j]/2).toFixed(1)}px,${(cz[j]+offZ).toFixed(1)}px) rotateX(${deg.toFixed(2)}deg)`;
+        c.style.filter=`brightness(${(1-0.28*Math.abs(Math.sin(R[j]))).toFixed(3)})`;
+      }
+      return { bottom: cy[0]+offY+H[0]/2*Math.cos(R[0]) };
+    }
+
+    function applyGallery(pc, g){
+      const CX=innerWidth/2;
+      // --- Video: erscheint mittig (Ende Kamera), gleitet LANGSAM nach links raus, spielt weiter ---
+      let videoLeftEdge = -1e9;
+      if(pc<CUT){
+        videoPlayer.style.opacity='0';
+      } else {
+        const vEx = cl(g/VID_EXIT,0,1);
+        const vW = videoPlayer.offsetWidth||1000;
+        const vOff = smooth(vEx)*(vW+20);        // gleitet im Loch nach links raus (Ellipsen-Clip)
+        videoLeftEdge = videoPlayer.parentNode.getBoundingClientRect().left - vOff;   // linke Kante des Videos in Viewport-x
+        videoPlayer.style.transform = `translateX(${(-vOff).toFixed(0)}px)`;
+        videoPlayer.style.opacity = (vEx<1)?'1':'0';
+      }
+      const wantVideo = (pc>=CUT) && (g<=VID_EXIT+0.03);
+      if(wantVideo!==videoShown){ videoShown=wantVideo; videoPlayer.classList.toggle('show',wantVideo); }
+      if(wantVideo!==videoPlaying){
+        videoPlaying=wantVideo;
+        if(wantVideo){ if(video && video.currentSrc){ video.muted=muted; video.play().catch(()=>{}); } }
+        else { try{ video && video.pause(); }catch(_){} }
+      }
+
+      // --- Motiv erscheint ERST wenn die linke Videokante den Bildschirmrand erreicht; verschwindet zu Beginn der Lauf-Anim schnell ---
+      // Skulptur steht voll HINTER dem (deckenden) Video, sobald es losgleitet -> das rausgleitende Video legt sie
+      // von rechts nach links nach und nach frei (vorher erst eingeblendet, wenn das Video ganz vorbei war)
+      const picIn = g>0 ? 1 : 0;
+      const runnerMix = cl((g-RUN_START)/0.015,0,1);   // statisches Motiv -> Daumenkino (sitzend, deckungsgleich)
+      // Läufer liegt darüber: erst wird er voll deckend, dann geht die Skulptur darunter weg -> nie beide halb durchsichtig
+      // (sonst schimmerte der Hintergrund kurz hell durch). Beides noch während Bild 0 (= deckungsgleich, Bild 1 ab Mix 0.137)
+      centerpic.style.opacity = String((pc>=CUT?1:0) * picIn * (1-cl((runnerMix-0.06)/0.07,0,1)));
+
+      // --- Zug aus 4 gleichen, nahtlosen Kästen; box1 führt (links). Rechts -> links komplett durch ---
+      const tt = cl((g-TRAIN_START)/(TRAIN_END-TRAIN_START),0,1);
+      const trainX = innerWidth + (-(4*Wc) - innerWidth)*tt;   // linke Kante von box1
+      for(let i=0;i<4;i++){ boxes[i].style.transform = `translate(${(trainX+i*Wc).toFixed(1)}px,-50%)`; }
+
+      // --- Wo ein Kasten das Motiv überdeckt, zeigt es eine andere Fassung: Kasten 1 = rotes Buntstift-Bild, Kasten 3 = Anime
+      //     (Kasten 2 + 4 = Original); jede Fassung nur als Band unter ihrem Kasten ---
+      const Lc=CX-FIG*Wc/2, Rc=CX+FIG*Wc/2;   // sichtbare Motivkanten
+      const band=(i)=>{ const bxL=trainX+i*Wc, oL=Math.max(bxL,Lc), oR=Math.min(bxL+Wc,Rc); return oR>oL ? [oL,oR] : null; };
+      const clipTo=(el,b)=>{ el.style.clipPath = b ? `inset(0 ${(Math.max(0,Rc-b[1])/FIG).toFixed(1)}px 0 ${(Math.max(0,b[0]-Lc)/FIG).toFixed(1)}px)`
+                                                     : 'inset(0 100% 0 0)'; };   // /FIG: Clip wirkt vor dem scale()
+      const b1=band(0), b3=band(2); clipTo(cpSketch,b1); clipTo(cpAnime,b3);
+      // Bleistift-Geräusch nur beim Buntstift-Bild (Kasten 1), solange es zu sehen ist UND der nächste Kasten noch nicht wieder
+      // das Original zeigt (Band reicht bis zur rechten Motivkante; kommt der Original-Kasten rechts herein -> sofort aus).
+      // Das Anime-Bild (Kasten 3) bleibt stumm.
+      const sketchOn = b1!==null && (b1[1]-b1[0])>4 && b1[1]>=Rc-0.5 && parseFloat(centerpic.style.opacity||'0')>0.5;
+      if(sketchOn!==pencilOn){ pencilOn=sketchOn; if(window.pencilSound) pencilSound(sketchOn); }
+
+      // --- Läufer-Daumenkino: scroll-gescrubbt Frame 0..53 (sitzen -> aufstehen -> nach links rausrennen).
+      //     Die Translation steckt in den Frames -> transform bleibt die in sizeBoxes gesetzte Basis ---
+      if(runnerMix<=0){ runner.style.opacity='0'; lastRunFrame=-1; }
+      else{
+        runner.style.opacity = String(cl(runnerMix/0.07,0,1));
+        // 4x4-Sprite: Reihe1 sitzen, Reihe2 aufstehen (Frames 0..7 scrollgetrieben),
+        // Reihe3/4 rennen (Frames 8..15 zeitbasiert) + folgt box4 im gleichen Scrolltempo nach links
+        let frame, offX=0;
+        // Bilder 2/3 des Sprites (Stuhl als weißer Geist) werden übersprungen: sitzen, aufstehen, steht (ohne Stuhl), drehen
+        if(g<STAND_END){ frame=STAND_SEQ[Math.round(cl((g-RUN_START)/(STAND_END-RUN_START),0,1)*(STAND_SEQ.length-1))]; }
+        else{
+          frame = 8 + (Math.floor(performance.now()/150)%8);
+          const RATE=(innerWidth+4*Wc)/(TRAIN_END-TRAIN_START);
+          offX = RATE*(g-STAND_END);
+        }
+        // Schritt-Klang erst beim Losrennen (Fußaufsatz Frames 8, 12); aus, sobald die Figur hinter den linken Kissen ist
+        // (Figur-Rechtskante ≤ 0.92 der Zellbreite, gemessen; Loch-Innenkante links = ring.left + 0.117·Breite)
+        const rb=runner.getBoundingClientRect(), rgb=ringWrap.getBoundingClientRect();
+        const visibleInHole = rb.left + 0.92*rb.width > rgb.left + 0.117*rgb.width;
+        if(frame!==lastRunFrame){
+          if((frame===8 || frame===12) && visibleInHole && window.stepSound) stepSound();
+          lastRunFrame=frame;
+        }
+        const col=frame%4, row=(frame/4|0);
+        runner.style.backgroundPosition = `${(col*100/3).toFixed(2)}% ${(row*100/3).toFixed(2)}%`;
+        runner.style.transform = `translate(calc(-50% - ${offX.toFixed(0)}px),-50%)`;
+      }
+
+      // --- Reifen: fährt außen an der rechten Kante der linken Ellipse hinunter (oben hinter den Bergen hervor, unten
+      //     hinter Bronze/Blumen), auf der Innenbahn; Perspektive bleibt wie im Bild (keine Drehung), leicht beschleunigend ---
+      const tr=(g-TIRE_START)/TIRE_SPAN;
+      if(pc<CUT || tr<=0 || tr>=1){ tire.style.visibility='hidden'; }
+      else{
+        const T=tireGeom(), M=T.M, sT=T.s0+(T.s1-T.s0)*tireU(tr);
+        let i=1; while(i<M.length-1 && M[i].s<sT) i++;
+        const a=M[i-1], b=M[i], f=cl((sT-a.s)/Math.max(1e-6,b.s-a.s),0,1);
+        const f0=Math.round(tireU(tr)*(TIRE_N-1)), fi=PT() ? TIRE_N-1-f0 : f0, fc=fi%TIRE_COLS, fr=(fi-fc)/TIRE_COLS;   // Video-Bild = Weganteil
+        tire.style.backgroundPosition=`${(fc*100/(TIRE_COLS-1)).toFixed(3)}% ${(fr*100/(Math.ceil(TIRE_N/TIRE_COLS)-1)).toFixed(3)}%`;
+        tire.style.visibility='visible';
+        tire.style.transform=`translate(${(a.x+(b.x-a.x)*f-T.w/2).toFixed(1)}px,${(a.y+(b.y-a.y)*f-T.h/2).toFixed(1)}px)`;
+      }
+
+      // --- Foto-Galerie: kommt von oben, sobald das letzte Video die Mitte verlässt, und schiebt es nach unten hinaus ---
+      const PHO_START = VID_START + VID_LEN;
+      if(!photosLoaded && g > VID_START){ photosLoaded=true; pcards.forEach(c=>{ const im=c.querySelector('img'); im.src=im.dataset.src; if(im.decode) im.decode().catch(()=>{}); }); }  // vorab dekodieren -> kein grauer Blitz
+      const rrG=ringWrap.getBoundingClientRect(), hxG=0.3825*rrG.width, hyG=0.425*rrG.height, CYg=innerHeight/2;
+      let galBottom=-1e9;
+      // display statt visibility: die Karten setzen einzeln visibility:visible und würden sonst durchscheinen
+      // (Bug: nach einem Balken-Sprung aus der Galerie blieben sie eingefroren stehen)
+      if(pc<CUT || g<PHO_START){ photoGal.style.display='none'; }
+      else{
+        photoGal.style.display=''; photoGal.style.visibility='visible';
+        const ph=cl((g-PHO_START)/PHO_SPAN,0,1);
+        const fan=layoutFan(ph, CX, CYg, hxG, hyG);
+        galBottom=fan.bottom;
+      }
+
+      // --- Würfel-Szene (js/heart.js): beginnt, während das letzte Foto verschwindet (liegt dann noch darüber) ---
+      const HRT_START = PHO_START + PHO_SPAN - HRT_LEAD;
+      if(g > VID_START-VG.u0*VD+0.6*VD && !window.__vpOpen) loadHeart();                   // während der Videos vorladen
+      // Hintergrund -> Weiß, während das letzte Foto rausfährt (ph 0.838..0.938); erst wenn alles weiß ist, kommt die
+      // Würfel-Szene (nur weiße Rückwand) -> kein Sprung. Ihre Objekte erscheinen ab t = lead (= ph 0.948, HRT_EARLY),
+      // das letzte Foto liegt dann noch mit ~20 % darüber und fährt weiter raus
+      const wht = pc<CUT ? 0 : smooth(cl((g-(PHO_START+0.838*PHO_SPAN))/(0.1*PHO_SPAN),0,1));
+      bgWhite.style.opacity = wht.toFixed(3);
+      // V2: Seitenfarbe hinter der Bühne = Hintergrund der Szene (falls der Browser am Rand kurz mehr zeigt als die Bühne)
+      { const w=Math.round((window.__curtainOn ? 1 : wht)*20)/20; if(w!==pageW){ pageW=w; const c=[205,194,176].map(v=>Math.round(v+(255-v)*w)).join(); document.documentElement.style.background=document.body.style.background='rgb('+c+')'; } }
+      window.__heart.on = pc>=CUT && g>=HRT_START && wht>=0.999;     // Einblenden macht heart.js selbst (erst mit frischem Bild)
+      window.__heart.t = cl((g-HRT_START)/HRT_SPAN,0,1);
+
+      // --- V2: Video-Reihe (Ref mattjinn.com/videos, dort waagrecht): die Videos laufen von oben nach unten durch, leicht schräg,
+      //     und wölben sich je nach Tempo zur Bildschirmmitte. Das mittlere läuft von vorne bis zum Ende (stumm); Antippen = Player mit Ton ---
+      const uL=VG.u0+(g-VID_START)/VD, H=innerHeight, Wi=innerWidth, tV=performance.now(), dtV=cl(tV-vidT,1,50); vidT=tV;
+      const vidOn=pc>=CUT && g>VID_START && CYg+(uL-(VN-1))*VG.pitch<H+VG.h/2+40;
+      if(!vidPosters && pc>=CUT && g>RUN_START){ vidPosters=true; cardVids.forEach((v,i)=>{ const im=new Image(); im.onload=()=>{ if(VGL && !vGo[i]) VGL.image(i,im); }; im.src=v.getAttribute('poster'); }); }
+      if(!vidOn){ if(vidStage.style.display!=='none'){ vidStage.style.display='none'; } vidU=null; vidV=0; }
+      else{
+        if(vidStage.style.display!=='block') vidStage.style.display='block';
+        const vNow=vidU===null ? 0 : Math.abs(uL-vidU)*VG.pitch/dtV*16.7; vidU=uL;                // px je 1/60 s
+        vidV+=(Math.min(vNow,60)-vidV)*(1-Math.exp(-dtV/150));
+        const list=[];
+        cards.forEach((c,i)=>{
+          let y=CYg+(uL-i)*VG.pitch;
+          if(i===VN-1) y=Math.max(y, galBottom+26+VG.h/2);                                       // das erste Foto schiebt das letzte Video hinaus
+          const x=CX-0.1*Wi*cl((y-CYg)/(H/2),-1.4,1.4), vis=y>-VG.h*0.75-40 && y<H+VG.h*0.75+40;
+          const hide=!vis || (window.__vpOpen && vidOpen===i);
+          if(!window.__vpOpen) c.style.visibility=vis ? 'visible' : 'hidden';
+          c.style.width=VG.w.toFixed(1)+'px'; c.style.transform=`translate(${(x-VG.w/2).toFixed(1)}px,${(y-VG.h/2).toFixed(1)}px)`;
+          if(vGo[i] || vidDenied) vReady[i]=Math.min(1, vReady[i]+dtV/1200);
+          if(!hide) list.push({i, x, y, w:VG.w, h:VG.h, ready:1-(1-vReady[i])*(1-vReady[i])});
+        });
+        if(VGL) VGL.draw(list, cl(vidV*2.4,0,50)/100, tV/1000);
+      }
+      // welches Video läuft: das der Mitte nächste; kommt ein anderes in die Mitte, beginnt es von vorne
+      const act=vidOn && uL>-0.75 && uL<VN-0.5 ? cl(Math.round(uL),0,VN-1) : -1;
+      if(act!==vidAct){ vidAct=act; vidTry=0; vidDenied=false;
+        cardVids.forEach((v,i)=>{ if(i!==act) v.pause(); });
+        [act, act+1].forEach((i,k)=>{ const v=act>=0 && cardVids[i]; if(v && !v.getAttribute('src')){ v.preload=k ? 'metadata' : 'auto'; v.src=__film.url(v.dataset.src); } });   // nur das laufende laden, beim nächsten nur den Kopf
+        if(act>=0 && cardVids[act].readyState>=1) cardVids[act].currentTime=0;
+        cardVids.forEach((v,i)=>{ if(v.getAttribute('src') && (act<0 ? uL<-0.75 || uL>VN-0.5 : Math.abs(i-act)>1)){ v.removeAttribute('src'); v.load(); vAt[i]=-1; } });   // weit weg -> freigeben (Handys haben wenig Platz für Filme)
+      }
+      if(act>=0){ const v=cardVids[act];
+        if(window.__vpOpen){ if(!v.paused) v.pause(); }                                          // Player offen: Vorschau wartet
+        else{
+          const snd=!__isMuted() && !vidNoSnd; if(v.muted===snd) v.muted=!snd;                   // Seite mit Ton -> Film mit Ton
+          if(v.paused && !vidDenied && tV-vidTry>600){ vidTry=tV; v.play().catch((e)=>{ if(e && e.name==='NotAllowedError'){ if(v.muted){ vidDenied=true; vidFree=false; } else { vidNoSnd=true; vidFree=false; vidTry=0; } } }); }   // ohne Erlaubnis für Ton: stumm weiter; Safari im Stromsparmodus: Standbild bleibt, Antippen geht
+        }
+        if(v.readyState>=2 && v.currentTime!==vAt[act]){ vAt[act]=v.currentTime; if(!VGL || VGL.frame(act,v)) vGo[act]=true; } }
+      const front=act>=0 && !window.__vpOpen && Math.abs(uL-act)<0.3 ? act : -1;
+      window.__frontCard=front;
+      cards.forEach((c,i)=>c.classList.toggle('front', i===front));
+    }
+
+    // Abspiel-Erlaubnis: iPhones lassen einen Film nur mit Ton laufen – und im STROMSPARMODUS überhaupt nur –, wenn er einmal während eines Fingertipps
+    // gestartet/geladen wurde. Darum gibt schon der erste Wischer/Tipp alle vier frei, das Einschalten des Tons noch einmal
+    function freeVids(){
+      if(navigator.userActivation && !navigator.userActivation.isActive) return;
+      vidFree=true; vidNoSnd=false; vidDenied=false; vidTry=0;
+      cardVids.forEach((v,i)=>{
+        if(!v.getAttribute('src')) v.load();
+        else if(i===vidAct && !window.__vpOpen){ v.muted=__isMuted(); v.play().catch(()=>{}); }
+        else { v.play().catch(()=>{}); v.pause(); } });
+    }
+    eqEl.addEventListener('click',freeVids);
+    ['touchend','click'].forEach(t=>addEventListener(t,()=>{ if(!vidFree) freeVids(); },true));
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden) document.querySelectorAll('.vcard video, .vplayer video').forEach(v=>v.pause()); });   // Reihe läuft danach von selbst weiter
+
+    // --- Scroll-Orientierung rechts (Start · 3D · About · Video · Galerie) ---
+    // Grenzen in curP: Video = Video erscheint (Ende Kamerafahrt); About = Skulptur erscheint (früh in der Galerie)
+    const segEls=[...document.querySelectorAll('#progress .seg')];
+    const fillEls=segEls.map(s=>s.querySelector('.fill'));
+    // Abschnitte (in curP): start | 3D (ab Video im Loch) | about (Skulptur voll da) | video (Glas + Karussell) | gallery
+    // | contact (Fahrt zum Würfel mit E-Mail-Link)
+    let secCur=-2;
+    const HRT_G=()=>VID_START+VID_LEN+PHO_SPAN-HRT_LEAD;
+    const secBounds=()=>{ const G=(g)=>F+g*(1-F);
+      return [0, CUT*F, G(TRAIN_START), G(VID_START), G(VID_START+VID_LEN), G(HRT_G()), G(HRT_G()+HRT_SPAN)]; };
+    // Klick auf einen Balken: direkt zum Anfang des Abschnitts springen (ohne die Strecke dazwischen durchzufahren)
+    segEls.forEach((seg,i)=>seg.querySelector('.hit').addEventListener('click',()=>{
+      if(window.__vpOpen && window.__closePlayer) window.__closePlayer(true);   // offener Video-Player blockiert sonst den Sprung
+      // 3D: erst wenn die Kamera ganz ausgeblendet ist (Video im Loch voll da)
+      // contact: direkt ans Ziel (Würfel mit Links), nicht an den Anfang der Fahrt
+      const P=Math.min(i===1 ? F : i===5 ? F+(HRT_G()+0.985*HRT_SPAN)*(1-F) : secBounds()[i]+(i?0.0008:0),1);
+      SC.to(P); targetP=P; curP=P; if(P>=F) shutterArmedOff=true;   // Sprung hinter die Kamerafahrt: kein Auslöser-Klick
+    }));
+    function updateProgress(p){
+      const SEC=secBounds();
+      for(let i=0;i<fillEls.length;i++){
+        fillEls[i].style.transform='scaleY('+cl((p-SEC[i])/(SEC[i+1]-SEC[i]),0,1).toFixed(3)+')';
+      }
+      let cur=0; for(let i=1;i<fillEls.length;i++) if(p>=SEC[i]) cur=i;
+      if(cur!==secCur){ secCur=cur; segEls.forEach((s,i)=>{ s.classList.toggle('on', i<=cur); s.classList.toggle('now', i===cur); }); }   /* V2: .now zeigt den Namen kurz an */
+    }
+
+    // --- Endlos-Scroll VORWÄRTS: kurz nach dem Würfel blendet es beim Weiterscrollen ins Weiße; ist die Blende voll, springt
+    //     die Seite an den Anfang (Kette, „enjoy your scroll" tippt neu) und die Blende geht wieder auf.
+    //     RÜCKWÄRTS: ganz oben weiter nach oben scrollen -> dieselbe Blende, dann Sprung ans Ende (Würfel mit Kontakt);
+    //     die Blende öffnet erst, wenn die Würfel-Szene ein frisches Bild hat (max. 4 s) ---
+    const loopFade=document.getElementById('loopFade'), heartEl=document.getElementById('heart3d');
+    let topT0=0;                                     // V2: Dreieck-Knopf: weiß überblenden, dann Sprung an den Anfang
+    const holeEl=document.getElementById('holeVideo');
+    window.__toStart=()=>{ if(wrapping || topT0 || window.__curtainOn || (SC.y<2 && curP<0.002)) return;
+      if(window.__vpOpen && window.__closePlayer) window.__closePlayer(true); topT0=performance.now(); };
+    let holdHeart=false, wrapT0=0, openT0=0, backAcc=0, backT=0;
+    const BACK_PX=()=>1.2*innerHeight;               // so viel Über-Scrollen nach oben bis zur vollen Blende
+    function pushBack(d){                            // d > 0 = nach oben über den Anfang hinaus
+      if(wrapping || window.__curtainOn || window.__vpOpen || window.__winOpen) return;
+      if(SC.y>1 || targetP>0 || curP>0.002){ backAcc=0; return; }
+      backAcc=Math.min(BACK_PX(), backAcc+d); backT=performance.now();
+      loadHeart();                      // Würfel-Szene vorladen, damit sie nach dem Sprung gleich da ist
+    }
+    addEventListener('wheel', e=>{                   // (Halt am Würfel: SC.stop)
+      const d=e.deltaY*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? innerHeight : 1);
+      if(d<0) pushBack(-d); else if(backAcc>0) backAcc=Math.max(0, backAcc-d);
+    }, {passive:true});
+    let touchY=null;
+    addEventListener('touchstart', e=>{ touchY=e.touches[0].clientY; }, {passive:true});
+    addEventListener('touchmove', e=>{ if(touchY==null) return; const y=e.touches[0].clientY;
+      if(y>touchY) pushBack((y-touchY)*1.4); touchY=y; }, {passive:true});
+    addEventListener('keydown', e=>{ if(e.key==='ArrowUp' || e.key==='PageUp' || e.key==='Home') pushBack(0.35*innerHeight); });
+    function jumpP(P){ SC.to(P); targetP=P; curP=P;
+      if(P>=F) shutterArmedOff=true; }   // z. B. rückwärts von der Startseite ans Ende (Kontakt): kein Auslöser-Klick
+    function loopTail(p){
+      const now=performance.now();
+      const G0=F+(HRT_G()+HRT_SPAN+0.3/GAL_VH)*(1-F), G1=Math.min(1, G0+LOOP_VH/GAL_VH*(1-F));
+      const lp=cl((p-G0)/Math.max(1e-6,G1-G0),0,1);
+      if(backAcc>0 && now-backT>180){ backAcc*=0.88; if(backAcc<2) backAcc=0; }   // losgelassen -> Blende geht wieder auf
+      const bp=wrapping ? 0 : cl(backAcc/BACK_PX(),0,1);
+      let out=0;                                     // Blende nach einem Sprung: 1 -> 0 in 0.9 s
+      if(wrapping){
+        if(holdHeart && heartEl.style.visibility!=='visible' && now-wrapT0<4000){ out=1; }
+        else{ if(holdHeart){ holdHeart=false; openT0=now; }
+          const k=cl((now-openT0)/900,0,1); out=1-smooth(k); if(k>=1) wrapping=false; }
+      }
+      const tp=topT0 ? cl((now-topT0)/380,0,1) : 0, op=Math.max(lp, bp, out, tp);
+      loopFade.style.opacity=op.toFixed(3); window.__heart.fade=op;   // Kontakt-Links blenden mit
+      // Kette, Kamera und „enjoy your scroll" (liegen über der Blende) gehen GLEICHZEITIG mit dem Hintergrund weg bzw.
+      // kommen nach dem Sprung an den Anfang gleichzeitig mit ihm wieder
+      const keep=(1-op).toFixed(3);
+      chainWrap.style.opacity=cam.style.opacity=holeEl.style.opacity=photoGal.style.opacity=vidStage.style.opacity=keep;   // V2: photoGal liegt hochkant über der Blende
+      typer.style.opacity=String((parseFloat(typer.style.opacity)||0)*(1-op));
+      if(wrapping) return;
+      if(topT0){ if(tp>=1){ topT0=0; wrapping=true; holdHeart=false; openT0=now; jumpP(0); if(window.__retype) window.__retype(); } return; }
+      if(lp>=0.999){                                 // vorwärts: an den Anfang
+        wrapping=true; holdHeart=false; openT0=now; jumpP(0);
+        if(window.__retype) window.__retype();
+      } else if(bp>=0.999){                          // rückwärts: ans Ende (Würfel-Szene fertig, Kontakt sichtbar)
+        wrapping=true; holdHeart=true; wrapT0=now; backAcc=0;
+        jumpP(F+(HRT_G()+HRT_SPAN)*(1-F));
+      }
+    }
+
+    // V2: zeitbasiert (120-Hz-Handys nicht doppelt so schnell) und höchstens VMAX Bildschirmhöhen je Sekunde -> gleichmäßiges Tempo
+    const VMAX=2.6; let loopT=0;
+    SC.jump=jumpP;                                   // zum Testen: SC.jump(0..1)
+    (function loop(now){
+      const dt=cl((now||0)-loopT,1,50), lim=VMAX*dt/1000/SC.LEN; loopT=now||0;
+      curP += cl((targetP-curP)*(1-Math.exp(-dt/177)),-lim,lim); if(Math.abs(targetP-curP)<1e-5) curP=targetP; if(curP<0)curP=0;
+      const pc = slowStart(cl(curP/F,0,1));
+      const g  = cl((curP-F)/(1-F),0,1);
+      applyCamera(pc);
+      applyGallery(pc,g);
+      updateProgress(curP);
+      loopTail(curP);
+      requestAnimationFrame(loop);
+    })();
+  })();
+</script>
+
+<script>
+  /* ============ Karussell-Video öffnen / schließen ============
+     Hover über den vorderen Videos -> „open"; Klick -> Player wächst aus der Karte auf ~61 % der Fensterbreite, mittig (Ton an, außer Seite stumm).
+     Solange offen: Scroll gesperrt, außerhalb Hover „close" (schwarz); Klick daneben -> zurück in die Karte, Scroll läuft weiter. */
+  (function(){
+    const cards=[...document.querySelectorAll('.vcard')];
+    const lbl=document.getElementById('hoverLbl'), vp=document.getElementById('vplayer'),
+          vpc=document.getElementById('vpCatch'), vpLabel=document.getElementById('vpLabel'), ring=document.getElementById('ringWrap');
+    let openCard=null, busy=false, wantClose=false, openAt=0;
+    let lblState='';
+    const setLbl=(txt,cls)=>{ const st=txt+'|'+cls; if(st===lblState) return; lblState=st;   // nur bei Änderung anfassen
+      if(txt) lbl.textContent=txt; lbl.className='hoverLbl '+cls; lbl.style.opacity=txt?'1':'0'; };
+    // „open" nur, solange WIRKLICH eine öffnungsbereite Karte unter der Maus liegt: Treffertest bei jeder Mausbewegung UND in jedem
+    // Bild (Karten wandern beim Scrollen unter der stehenden Maus weg – dafür feuert kein pointerleave, das Label blieb sonst hängen)
+    let mX=-1, mY=-1;
+    const hoverCard=(el)=>{ const c=el && el.closest ? el.closest('.vcard') : null; return c && c.classList.contains('front') ? c : null; };
+    const updLbl=(el)=>{ if(!openCard) setLbl(hoverCard(el) ? 'open' : '', 'open'); };
+    addEventListener('pointermove',e=>{ mX=e.clientX; mY=e.clientY; lbl.style.transform=`translate(${mX+18}px,${mY-10}px)`; updLbl(e.target); });
+    document.documentElement.addEventListener('pointerleave',()=>{ mX=-1; if(!openCard) setLbl('',''); });
+    (function hoverTick(){ if(!openCard && mX>=0) updLbl(document.elementFromPoint(mX, mY)); requestAnimationFrame(hoverTick); })();
+    function cardRect(c){ return c.getBoundingClientRect(); }
+    // Größe: Vorlage (Bild 71.6 % der Fensterbreite = 1031 von 1440 px) 15 % kleiner, 16:9, höchstens 70 % der Fensterhöhe; dazu der Rand;
+    // mittig im Fenster
+    function targetRect(){
+      const B=0 /* Rahmen vorerst weg; vorher Math.min(15, Math.max(6, 0.0104*innerWidth)) */, wi=Math.min(innerWidth, 0.94*innerHeight*16/9);   /* V2: so groß wie der Bildschirm hergibt */
+      const w=Math.round(wi+2*B), h=Math.round(wi*9/16+2*B);                 // ganze Pixel: keine halben Kanten
+      return {left:Math.round(innerWidth/2-w/2), top:Math.round(innerHeight/2-h/2), width:w, height:h, B, wi};
+    }
+    function place(r, T){ vp.style.width=T.width+'px'; vp.style.height=T.height+'px';
+      vp.style.setProperty('--vpB', T.B+'px'); vp.style.fontSize=Math.max(11, 16*T.wi/1031).toFixed(2)+'px';
+      const s=r.width/T.width; vp.style.transform=`translate(${r.left}px,${r.top}px) scale(${s})`; }
+    // --- Bedienung: Play/Pause, Fortschritt (klicken/ziehen = springen), Ton, X; Bedienelemente blenden aus, wenn die Maus ruht ---
+    const vpSnap=document.getElementById('vpSnap');
+    const vv=vp.querySelector('video'), prog=document.getElementById('vpProg'), bar=document.getElementById('vpBar');
+    const toggle=()=>{ if(vv.paused) vv.play().catch(()=>{}); else vv.pause(); };
+    const syncState=()=>{ vp.classList.toggle('paused', vv.paused); vp.classList.toggle('muted', vv.muted); };
+    ['play','pause','playing','volumechange','emptied'].forEach(ev=>vv.addEventListener(ev, syncState));
+    vv.addEventListener('loadeddata',()=>{ if(openCard) vp.classList.add('ready'); });
+    document.getElementById('vpPlay').addEventListener('click',e=>{ e.stopPropagation(); toggle(); });
+    document.getElementById('vpBig').addEventListener('click',e=>{ e.stopPropagation(); vv.play().catch(()=>{}); });
+    // V2: erster Tipp holt die Bedienelemente zurück; solange der Film noch lädt, hält ein weiterer Tipp ihn NICHT an (blieb sonst als Standbild stehen)
+    vv.addEventListener('click',()=>{ if(!vv.paused && (vpIdle || vp.classList.contains('load') || performance.now()-openAt<900)){ wake(); return; } toggle(); });
+    __film.watch(vv);
+    document.getElementById('vpMute').addEventListener('click',e=>{ e.stopPropagation(); vv.muted=!vv.muted; });
+    document.getElementById('vpX').addEventListener('click',e=>{ e.stopPropagation(); closePlayer(false); });
+    let seeking=false;
+    const seek=(e)=>{ const r=bar.getBoundingClientRect(), d=vv.duration;
+      if(d>0) vv.currentTime=Math.max(0, Math.min(1, (e.clientX-r.left)/r.width))*d; };
+    bar.addEventListener('pointerdown',e=>{ e.stopPropagation(); seeking=true; bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); seek(e); });
+    bar.addEventListener('pointermove',e=>{ if(seeking) seek(e); });
+    bar.addEventListener('pointerup',()=>{ seeking=false; bar.classList.remove('drag'); });
+    bar.addEventListener('pointercancel',()=>{ seeking=false; bar.classList.remove('drag'); });
+    let waitT=0, lastT=-1;
+    (function tick(){ if(window.__vpOpen){ const d=vv.duration, n=performance.now(); if(vv.paused || vv.ended || vv.currentTime!==lastT){ waitT=n; lastT=vv.currentTime; } vp.classList.toggle('load', n-waitT>400);   // V2: Ladekreis, sobald der Film steht, obwohl er laufen soll
+         prog.style.width=(d>0 ? 100*vv.currentTime/d : 0).toFixed(3)+'%'; }
+      requestAnimationFrame(tick); })();
+    let idleT=0, vpIdle=false;
+    vp.addEventListener('pointerdown',()=>{ vpIdle=vp.classList.contains('idle'); }, true);
+    const wake=()=>{ vp.classList.remove('idle'); clearTimeout(idleT);
+      idleT=setTimeout(()=>{ if(!vv.paused && !seeking) vp.classList.add('idle'); }, 2200); };
+    vp.addEventListener('pointermove',wake); vp.addEventListener('pointerdown',wake); vv.addEventListener('pause',wake); vv.addEventListener('play',wake);
+    function lock(){}                                 // V2: SC ruht, solange __vpOpen gesetzt ist
+    // Scroll-Sperre auch für Touch/Tastatur (overflow:hidden allein reicht auf Touch-Geräten nicht)
+    const stop=e=>{ if(window.__vpOpen) e.preventDefault(); };
+    addEventListener('wheel',stop,{passive:false}); addEventListener('touchmove',stop,{passive:false});
+    addEventListener('keydown',e=>{ if(window.__vpOpen && [' ','ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)) e.preventDefault(); });
+    cards.forEach((c,i)=>{
+      c.addEventListener('click',()=>{
+        if(!c.classList.contains('front') || openCard || busy) return;
+        openCard=c; busy=true; window.__vpOpen=true; lock(true);
+        vpLabel.textContent=c.dataset.title||'video';
+        const v=vv, full=c.dataset.full;
+        openAt=performance.now(); wantClose=false;
+        if(full){ v.preload='auto'; v.src=__film.url(full); prog.style.width='0%'; }   // V2: beim Antippen immer von vorne (beim Schließen wird der Film freigegeben)
+        vp.classList.toggle('has-video', !!full);
+        // Bild der Karte übernehmen (gemalte Leinwand, sonst Standbild); der Film blendet darüber, sobald sein erstes Bild da ist
+        { const cv=c.querySelector('canvas.on'), x=vpSnap.getContext('2d'), im=new Image(); if(cv) x.drawImage(cv,0,0,640,360);
+          else { x.clearRect(0,0,640,360); im.onload=()=>x.drawImage(im,0,0,640,360); im.src=c.querySelector('video').poster; } }
+        vp.classList.remove('ready'); vp.classList.add('moving');
+        const T=targetRect();
+        vp.style.transition='none'; vp.style.display='block'; place(cardRect(c),T);
+        c.style.visibility='hidden';
+        vp.offsetWidth;                                   // reflow -> Transition greift
+        vp.style.transition=''; place(T,T);
+        vpc.classList.add('on'); setLbl('close','close');
+        // mit Ton (Klick = Erlaubnis), außer die Seite ist stumm geschaltet
+        v.muted=!!(window.__isMuted&&window.__isMuted()); syncState(); wake();
+        if(full){ v.play().catch(()=>{ syncState(); }); if(v.readyState>=2) vp.classList.add('ready'); }
+        setTimeout(()=>{ busy=false; vp.classList.remove('moving'); if(wantClose) closePlayer(false); },600);
+      });
+    });
+    vp.addEventListener('pointerenter',()=>{ if(openCard) setLbl('',''); });
+    vp.addEventListener('pointerleave',()=>{ if(openCard) setLbl('close','close'); });
+    vpc.addEventListener('pointermove',()=>{ if(openCard) setLbl('close','close'); });
+    function closePlayer(instant){
+      if(!openCard) { window.__vpOpen=false; busy=false; return; }
+      if(busy && !instant){ wantClose=true; return; }                    // X schon während des Öffnens gedrückt -> gleich danach schließen
+      busy=true; const c=openCard;
+      vpc.classList.remove('on'); setLbl('','');
+      vp.classList.add('moving'); vp.classList.remove('ready');          // Film blendet zurück ins Bild der Karte
+      try{ vp.querySelector('video').pause(); }catch(_){}
+      const done=()=>{ vp.style.display='none'; vp.classList.remove('moving'); c.style.visibility=''; openCard=null; busy=wantClose=false; vv.removeAttribute('src'); vv.load();
+        window.__vpOpen=false; lock(false); };
+      if(instant){ vp.style.transition='none'; done(); return; }
+      place(cardRect(c), targetRect());                  // zurück in die Karte
+      setTimeout(()=>{ if(openCard===c) done(); },600);
+    }
+    window.__closePlayer=closePlayer;
+    vpc.addEventListener('click',()=>closePlayer(false));
+    addEventListener('resize',()=>{ if(openCard && !busy){ const T=targetRect(); vp.style.transition='none'; place(T,T); vp.offsetWidth; vp.style.transition=''; } });   // V2: Handy gedreht
+    addEventListener('keydown',e=>{ if(!window.__vpOpen) return;
+      if(e.key==='Escape') closePlayer(false); else if(e.key===' '){ toggle(); wake(); } });
+  })();
+</script>
+<!-- ============ Legal notice: Link im Menü am Gebäude (#menu) -> verschiebbares Mac-Browserfenster (GSAP Draggable), Inhalt scrollt für sich ============ -->
+<div class="legalWin" id="legalWin" role="dialog" aria-label="Impressum und Datenschutz" hidden>
+  <div class="lw__bar">
+    <div class="lw__lights">
+      <button type="button" class="lw__light lw__close" id="legalClose" aria-label="Schließen"><svg viewBox="0 0 6 6" aria-hidden="true"><path d="M.8.8l4.4 4.4M5.2.8L.8 5.2"/></svg></button>
+      <span class="lw__light lw__min" aria-hidden="true"></span>
+      <span class="lw__light lw__max" aria-hidden="true"></span>
+    </div>
+    <div class="lw__url" aria-hidden="true">
+      <svg viewBox="0 0 9 11"><path d="M2 4.5V3a2.5 2.5 0 0 1 5 0v1.5h.6c.5 0 .9.4.9.9v4.7c0 .5-.4.9-.9.9H1.4c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9H2zm1.2 0h2.6V3a1.3 1.3 0 0 0-2.6 0v1.5z"/></svg>
+      <span>https://</span>legalnotice.com
+    </div>
+  </div>
+  <div class="lw__body" id="legalBody" tabindex="0">
+    <h1>Impressum</h1>
+    <p>Angaben gemäß § 5 DDG</p>
+    <p>Name des Inhabers: Nils Rattke<br>
+       Anschrift: Flemmingstraße 15, 04177 Leipzig<br>
+       E-Mail: <a href="mailto:remoirart@gmail.com">remoirart@gmail.com</a></p>
+    <p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Nils Rattke, Anschrift wie oben</p>
+
+    <hr>
+    <h1 style="margin-top:28px">Datenschutzerklärung</h1>
+
+    <h2>1. Verantwortlicher</h2>
+    <p>Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:</p>
+    <p>Nils Rattke<br>Flemmingstraße 15, 04177 Leipzig<br>E-Mail: <a href="mailto:remoirart@gmail.com">remoirart@gmail.com</a></p>
+
+    <h2>2. Überblick</h2>
+    <p>Diese Website ist ein persönliches Portfolio. Sie kommt ohne Kontaktformular, Nutzerkonto, Newsletter, Werbung,
+       Analyse- oder Tracking-Werkzeuge aus und setzt keine Cookies. Alle Schriften, Skripte, Bilder und Videos werden
+       direkt vom Server dieser Website geladen; Inhalte von Drittanbietern (z.&nbsp;B. Google Fonts, YouTube, Social-Media-Plugins)
+       sind nicht eingebunden. Personenbezogene Daten werden nur in dem unten beschriebenen, technisch notwendigen Umfang verarbeitet.</p>
+
+    <h2>3. Hosting über GitHub Pages</h2>
+    <p>Diese Website wird bei GitHub Pages gehostet. Anbieter ist die GitHub, Inc., 88 Colin P. Kelly Jr. Street,
+       San Francisco, CA 94107, USA (ein Unternehmen der Microsoft Corporation).</p>
+    <p>Beim Aufruf der Website übermittelt Ihr Browser automatisch Daten an den Server von GitHub, die dort in
+       Server-Logdateien gespeichert werden können. Dazu gehören insbesondere:</p>
+    <ul>
+      <li>IP-Adresse,</li>
+      <li>Datum und Uhrzeit der Anfrage,</li>
+      <li>aufgerufene Datei bzw. Seite und übertragene Datenmenge,</li>
+      <li>Referrer-URL (die zuvor besuchte Seite),</li>
+      <li>verwendeter Browser und Betriebssystem.</li>
+    </ul>
+    <p>Diese Daten werden benötigt, um die Website auszuliefern sowie ihre Stabilität und Sicherheit zu gewährleisten
+       (z.&nbsp;B. Abwehr von Angriffen). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse liegt in der
+       sicheren und zuverlässigen Bereitstellung dieser Website. Eine Zusammenführung mit anderen Datenquellen findet durch
+       mich nicht statt; ich habe keinen Zugriff auf die Logdateien von GitHub.</p>
+    <p>Dabei kann eine Übermittlung von Daten in die USA stattfinden. GitHub ist nach dem EU-US Data Privacy Framework
+       zertifiziert; für zertifizierte Unternehmen hat die EU-Kommission ein angemessenes Datenschutzniveau festgestellt
+       (Angemessenheitsbeschluss vom 10.&nbsp;Juli 2023, Art. 45 DSGVO). Wie lange GitHub die Daten speichert, richtet sich nach
+       der Datenschutzerklärung von GitHub:
+       <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub General Privacy Statement</a>.</p>
+
+    <h2>4. Lokal im Browser gespeicherte Einstellung</h2>
+    <p>Wenn Sie auf der Startseite „enter with sound“ oder „enter without sound“ wählen, wird diese Auswahl im
+       Sitzungsspeicher (sessionStorage) Ihres Browsers abgelegt, damit die Seite den Ton entsprechend ein- oder ausschaltet.
+       Die Angabe verlässt Ihr Gerät nicht, wird nicht an einen Server übertragen und beim Schließen des Tabs automatisch gelöscht.
+       Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von Ihnen gewünschten Dienst).</p>
+
+    <h2>5. Kontakt per E-Mail</h2>
+    <p>Wenn Sie mir eine E-Mail schreiben, verarbeite ich Ihre Angaben (E-Mail-Adresse, Name, Inhalt der Nachricht), um Ihre
+       Anfrage zu beantworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, sofern Ihre Anfrage mit einem Vertrag oder
+       dessen Anbahnung zusammenhängt, im Übrigen Art. 6 Abs. 1 lit. f DSGVO (Interesse an der Beantwortung von Anfragen).
+       Die Daten werden gelöscht, sobald die Anfrage abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungspflichten
+       entgegenstehen.</p>
+
+    <h2>6. SSL-/TLS-Verschlüsselung</h2>
+    <p>Diese Website wird über eine verschlüsselte Verbindung (HTTPS) ausgeliefert. Sie erkennen das am Schloss-Symbol und an
+       „https://“ in der Adresszeile Ihres Browsers.</p>
+
+    <h2>7. Links zu anderen Websites</h2>
+    <p>Diese Website kann Links zu Angeboten anderer Anbieter enthalten. Erst wenn Sie einen solchen Link anklicken, werden Daten
+       an den jeweiligen Anbieter übertragen; dort gelten dessen Datenschutzbestimmungen.</p>
+
+    <h2>8. Ihre Rechte</h2>
+    <p>Sie haben im Rahmen der gesetzlichen Vorgaben jederzeit das Recht auf</p>
+    <ul>
+      <li>Auskunft über die zu Ihrer Person gespeicherten Daten (Art. 15 DSGVO),</li>
+      <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO),</li>
+      <li>Löschung (Art. 17 DSGVO),</li>
+      <li>Einschränkung der Verarbeitung (Art. 18 DSGVO),</li>
+      <li>Datenübertragbarkeit (Art. 20 DSGVO),</li>
+      <li>Widerspruch gegen Verarbeitungen, die auf Art. 6 Abs. 1 lit. f DSGVO beruhen (Art. 21 DSGVO).</li>
+    </ul>
+    <p>Wenden Sie sich dazu einfach an die oben genannte Adresse. Außerdem haben Sie das Recht, sich bei einer
+       Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO). Zuständig ist z.&nbsp;B. die Sächsische Datenschutz- und
+       Transparenzbeauftragte, Devrientstraße 5, 01067 Dresden,
+       <a href="https://www.datenschutz.sachsen.de" target="_blank" rel="noopener">www.datenschutz.sachsen.de</a>.</p>
+
+    <h2>9. Pflicht zur Bereitstellung, automatisierte Entscheidungen</h2>
+    <p>Sie sind nicht verpflichtet, personenbezogene Daten bereitzustellen; ohne die technisch notwendigen Verbindungsdaten
+       kann die Website jedoch nicht angezeigt werden. Eine automatisierte Entscheidungsfindung einschließlich Profiling
+       findet nicht statt.</p>
+
+    <p class="lw__small" style="margin-top:26px">Stand: Oktober 2026</p>
+  </div>
+</div>
+<!-- „other skills": Fenster rechts neben dem Link am Würfel (Inhalt aus dem Lebenslauf + Änderungen des Users 2026-12-02, ohne Adresse/Telefon/Arbeitgeber/Noten) -->
+<div class="legalWin skillsWin" id="skillsWin" role="dialog" aria-label="other skills" hidden>
+  <div class="lw__bar">
+    <div class="lw__lights">
+      <button type="button" class="lw__light lw__close" id="skillsClose" aria-label="close"><svg viewBox="0 0 6 6" aria-hidden="true"><path d="M.8.8l4.4 4.4M5.2.8L.8 5.2"/></svg></button>
+      <span class="lw__light lw__min" aria-hidden="true"></span>
+      <span class="lw__light lw__max" aria-hidden="true"></span>
+    </div>
+    <div class="lw__url" aria-hidden="true"><span>https://</span>remoir.art/skills</div>
+  </div>
+  <div class="lw__body" id="skillsBody" tabindex="0"><div class="sk" id="sk">
+    <h1>other skills</h1>
+    <p class="sk__sub">creative storyteller and video editor</p>
+    <section>
+      <h2>tools</h2>
+      <p class="sk__note">level from 0 to 100</p>
+      <div class="tl">
+        <div class="tl__ruler" aria-hidden="true"><i style="left:0%"></i><i style="left:20%"></i><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i><i style="left:100%"></i><b style="left:0%">0</b><b style="left:20%">20</b><b style="left:40%">40</b><b style="left:60%">60</b><b style="left:80%">80</b><b style="left:100%">100</b></div>
+        <span class="tl__tr" aria-hidden="true">1</span><div class="tl__row" data-v="90"><div class="tl__clip" style="--v:90;--i:0"><span>davinci</span><span>90</span></div></div>
+        <span class="tl__tr" aria-hidden="true">2</span><div class="tl__row" data-v="70"><div class="tl__clip" style="--v:70;--i:1"><span>photoshop</span><span>70</span></div></div>
+        <span class="tl__tr" aria-hidden="true">3</span><div class="tl__row" data-v="90"><div class="tl__clip" style="--v:90;--i:2"><span>ai workflow and interface</span><span>90</span></div></div>
+        <span class="tl__tr" aria-hidden="true">4</span><div class="tl__row" data-v="80"><div class="tl__clip" style="--v:80;--i:3"><span>ai websites</span><span>80</span></div></div>
+        <div class="tl__head" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="bin"><b>+</b><span>cloud systems</span><span>shopify</span><span>e-commerce</span><span>social media</span></div>
+    </section>
+    <section>
+      <h2>range</h2>
+      <div class="fl">
+        <div class="fl__pic"><svg viewBox="0 0 240 240" aria-hidden="true"><g transform="translate(120 120) rotate(12.72)"><path data-k="0" style="--c:var(--c0);--i:0" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(31.17)"><path data-k="1" style="--c:var(--c0);--i:1" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(49.61)"><path data-k="2" style="--c:var(--c0);--i:2" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(68.06)"><path data-k="3" style="--c:var(--c0);--i:3" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(93.50)"><path data-k="4" style="--c:var(--c1);--i:4" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(111.94)"><path data-k="5" style="--c:var(--c1);--i:5" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(130.39)"><path data-k="6" style="--c:var(--c1);--i:6" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(148.83)"><path data-k="7" style="--c:var(--c1);--i:7" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(167.28)"><path data-k="8" style="--c:var(--c1);--i:8" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(192.72)"><path data-k="9" style="--c:var(--c2);--i:9" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(211.17)"><path data-k="10" style="--c:var(--c2);--i:10" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(229.61)"><path data-k="11" style="--c:var(--c2);--i:11" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(248.06)"><path data-k="12" style="--c:var(--c2);--i:12" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(266.50)"><path data-k="13" style="--c:var(--c2);--i:13" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(284.94)"><path data-k="14" style="--c:var(--c2);--i:14" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(310.39)"><path data-k="15" style="--c:var(--c3);--i:15" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(328.83)"><path data-k="16" style="--c:var(--c3);--i:16" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g><g transform="translate(120 120) rotate(347.28)"><path data-k="17" style="--c:var(--c3);--i:17" d="M0 -42C12.4 -58 17.0 -104 0 -117C-17.0 -104 -12.4 -58 0 -42Z"/></g></svg><div class="fl__mid" id="skMid" aria-hidden="true"><b>18</b>skills</div></div>
+        <div class="fl__grp">
+          <div><h3 style="--c:var(--c0)">video and story</h3><ul><li data-k="0">video editing</li><li data-k="1">storytelling</li><li data-k="2">client media</li><li data-k="3">social media</li></ul></div>
+          <div><h3 style="--c:var(--c1)">web and systems</h3><ul><li data-k="4">web design</li><li data-k="5">backend care</li><li data-k="6">cms</li><li data-k="7">shopify and <span style="white-space:nowrap">e-commerce</span></li><li data-k="8">cross-platform optimisation</li></ul></div>
+          <div><h3 style="--c:var(--c2)">clients</h3><ul><li data-k="9">client acquisition</li><li data-k="10">consulting and support</li><li data-k="11">project planning</li><li data-k="12">sales and contract talks</li><li data-k="13">real-time problem solving</li><li data-k="14">customer service</li></ul></div>
+          <div><h3 style="--c:var(--c3)">marketing and operations</h3><ul><li data-k="15">marketing events and strategy</li><li data-k="16">basic knowledge in meta and social ads</li><li data-k="17">seo</li></ul></div>
+        </div>
+      </div>
+    </section>
+    <section class="duo">
+      <div>
+        <h2>english</h2>
+        <p class="sk__note">european scale, a1 to c2</p>
+        <div class="ga"><svg viewBox="0 -12 200 118" role="img" aria-label="english: b2 to c1"><path d="M20.0 96.6A80 80 0 0 1 30.0 59.2" fill="none" stroke="#61708F" stroke-width="16"/><text x="3.4" y="76.1">a1</text><path d="M31.4 56.8A80 80 0 0 1 58.8 29.4" fill="none" stroke="#61708F" stroke-width="16"/><text x="29.3" y="31.3">a2</text><path d="M61.2 28.0A80 80 0 0 1 98.6 18.0" fill="none" stroke="#61708F" stroke-width="16"/><text x="74.1" y="5.4">b1</text><path d="M101.4 18.0A80 80 0 0 1 138.8 28.0" fill="none" stroke="#61708F" stroke-width="16"/><text x="125.9" y="5.4">b2</text><path d="M141.2 29.4A80 80 0 0 1 168.6 56.8" fill="none" stroke="#A8B2C6" stroke-width="16"/><text x="170.7" y="31.3">c1</text><path d="M170.0 59.2A80 80 0 0 1 180.0 96.6" fill="none" stroke="#E5E8EE" stroke-width="16"/><text x="196.6" y="76.1">c2</text><g class="ndl"><path d="M97 98L100 34L103 98Z" fill="#8F3A24"/></g><circle cx="100" cy="98" r="6" fill="#8F3A24"/></svg><p>b2-c1, fluent</p></div>
+      </div>
+      <div>
+        <h2>path</h2>
+        <p class="sk__note">and still happy to learn</p>
+          <div class="yr__row"><span><b>2014-2017</b> creative assistant, video and social media</span><div style="--a:0.00;--w:25.00;--i:0"></div></div>
+          <div class="yr__row"><span><b>2017-2021</b> b.a. media studies and philosophy</span><div style="--a:25.00;--w:33.33;--i:1"></div></div>
+          <div class="yr__row"><span><b>2021-2026</b> video production and web design</span><div style="--a:58.33;--w:41.67;--i:2"></div></div>
+          <div class="yr__ax" aria-hidden="true"><b style="left:0.00%">2014</b><b style="left:25.00%">2017</b><b style="left:58.33%">2021</b><b style="left:100.00%">2026</b></div>
+      </div>
+    </section>
+  </div></div>
+</div>
+<script>
+  /* ============ Mac-Fenster (legal notice + other skills): öffnen/schließen, ziehen (GSAP Draggable, erst beim ersten Bedarf geladen) ============
+     opt.place() setzt die Startlage vor dem Öffnen, opt.origin = Ecke, aus der es wächst, opt.shown()/opt.hidden() = Zusatz */
+  function macWindow(id, link, opt){
+    const win=document.getElementById(id+'Win'), body=document.getElementById(id+'Body'), close=document.getElementById(id+'Close'),
+          bar=win.querySelector('.lw__bar');
+    bar.insertAdjacentHTML('beforeend', '<span class="lw__star" aria-hidden="true"><svg viewBox="0 0 92 46"><polygon points="89.0,23.0 81.1,25.6 86.9,29.6 77.6,30.5 80.8,35.6 71.1,34.7 71.3,40.4 62.1,37.7 59.3,43.4 51.6,39.3 46.0,44.5 40.4,39.3 32.7,43.4 29.9,37.7 20.7,40.4 20.9,34.7 11.2,35.6 14.4,30.5 5.1,29.6 10.9,25.6 3.0,23.0 10.9,20.4 5.1,16.4 14.4,15.5 11.2,10.4 20.9,11.3 20.7,5.6 29.9,8.3 32.7,2.6 40.4,6.7 46.0,1.5 51.6,6.7 59.3,2.6 62.1,8.3 71.3,5.6 71.1,11.3 80.8,10.4 77.6,15.5 86.9,16.4 81.1,20.4" fill="#FFD23F" stroke="#BB4F4E" stroke-width="1.4" stroke-linejoin="round"/><text x="46" y="21">drag and</text><text x="46" y="32">drop</text><path class="tw" d="M4 4L5.4 7.6L9 9L5.4 10.4L4 14L2.6 10.4L-1 9L2.6 7.6Z"/><path class="tw" d="M89 32L90.4 35.6L94 37L90.4 38.4L89 42L87.6 38.4L84 37L87.6 35.6Z"/><path class="tw" d="M3 34.5L4.0 37.0L6.5 38L4.0 39.0L3 41.5L2.0 39.0L-0.5 38L2.0 37.0Z"/></svg></span>');
+    const load=(src)=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+    let ready=null, drag=null, open=false;
+    const ensure=()=> ready || (ready=(window.gsap ? Promise.resolve() : load('js/vendor/gsap.min.js'))
+      .then(()=> window.Draggable ? 0 : load('js/vendor/Draggable.min.js')).then(()=>{ gsap.registerPlugin(Draggable); }));
+    link.addEventListener('pointerenter', ()=>{ ensure().catch(()=>{}); }, {once:true});   // beim Hovern schon vorladen
+    // Grenzen = Bildschirm (Fenster bleibt ganz sichtbar); x/y sind Verschiebungen ab der Startlage unten rechts
+    const bounds=()=>{ const l=win.offsetLeft, t=win.offsetTop;
+      return { minX:-l, maxX:innerWidth-l-win.offsetWidth, minY:-t, maxY:innerHeight-t-win.offsetHeight }; };
+    const front=()=>{ document.querySelectorAll('.legalWin').forEach(w=>{ w.style.zIndex = w===win ? '9001' : '9000'; }); };   // angeklicktes Fenster nach vorn
+    win.addEventListener('pointerdown', front);
+    /* V2: Schließen am Handy. Der Punkt liegt auf der Leiste = Ziehgriff: Draggable schluckte den Tipp -> Berührung erreicht die Leiste nicht mehr.
+       Zusätzlich schließt ein Tipp neben das Fenster (.winCatch); solange ein Fenster offen ist, scrollt die Seite dahinter nicht (__winOpen) */
+    ['pointerdown','touchstart','mousedown'].forEach(t=>close.addEventListener(t, e=>{ e.stopPropagation(); front(); }, {passive:true}));
+    const catcher=document.createElement('div'); catcher.className='winCatch'; catcher.hidden=true; win.before(catcher);
+    catcher.addEventListener('click', ()=>hide());
+    const held=(on)=>{ catcher.hidden=!on; window.__winOpen=Math.max(0,(window.__winOpen||0)+(on?1:-1)); };
+    function show(e){
+      if(e) e.preventDefault();
+      ensure().then(()=>{
+        front();
+        if(open) return; open=true; held(true); win.hidden=false; body.scrollTop=0; if(opt.place) opt.place(win); if(opt.shown) opt.shown();
+        if(!drag) drag=Draggable.create(win,{ type:'x,y', trigger:bar, bounds:bounds(), zIndexBoost:false,
+          onPress(){ this.applyBounds(bounds()); } })[0];
+        gsap.killTweensOf(win);
+        gsap.fromTo(win,{ x:0, y:22, scale:.94, opacity:0, transformOrigin:opt.origin },
+                        { y:0, scale:1, opacity:1, duration:.35, ease:'power3.out', onComplete:()=>drag.update() });
+        close.focus({ preventScroll:true });
+      }).catch(()=>{ if(!open) held(true); win.hidden=false; open=true; if(opt.place) opt.place(win); if(opt.shown) opt.shown(); });   // ohne GSAP: Fenster trotzdem zeigen (dann nicht ziehbar)
+    }
+    function hide(){
+      if(!open) return; open=false; held(false); if(opt.hidden) opt.hidden();
+      if(!window.gsap){ win.hidden=true; return; }
+      gsap.killTweensOf(win);
+      gsap.to(win,{ scale:.94, opacity:0, duration:.2, ease:'power2.in', transformOrigin:'50% 50%', onComplete:()=>{ win.hidden=true; } });
+    }
+    link.addEventListener('click', show);
+    close.addEventListener('click', hide);
+    addEventListener('keydown', e=>{ if(e.key==='Escape' && open) hide(); });
+    // Mausrad/Tasten im Fenster gehören dem Fenster: nicht an die Seite (Scroll-Schleife, Sprünge) weitergeben;
+    // über der Titelleiste scrollt auch die Seite nicht mit
+    win.addEventListener('wheel', e=>{ e.stopPropagation(); if(!body.contains(e.target)) e.preventDefault(); }, { passive:false });
+    win.addEventListener('keydown', e=>{ if(e.key!=='Escape') e.stopPropagation(); });
+    win.addEventListener('touchmove', e=>e.stopPropagation(), { passive:true });
+    addEventListener('resize', ()=>{ if(open && drag){ drag.applyBounds(bounds()); } });
+  }
+  macWindow('legal', document.getElementById('legalLink'), { origin:'100% 0%' });
+  /* V2: Menü am Gebäude (aufklappen; zu bei Auswahl, Tipp daneben, Scrollen, Esc) + Dreieck-Knopf */
+  (function menu(){
+    const m=document.getElementById('menu'), b=document.getElementById('menuBtn');
+    const set=(on)=>{ m.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); };
+    b.addEventListener('click', ()=>set(!m.classList.contains('open')));
+    m.querySelectorAll('a').forEach(a=>a.addEventListener('click', ()=>set(false)));
+    document.getElementById('menuSkills').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('otherSkills').click(); });
+    addEventListener('pointerdown', e=>{ if(!m.contains(e.target)) set(false); });
+    let y0=0; b.addEventListener('click', ()=>{ y0=SC.y; });
+    addEventListener('scroll', ()=>{ if(Math.abs(SC.y-y0)>24) set(false); }, {passive:true});
+    addEventListener('keydown', e=>{ if(e.key==='Escape') set(false); });
+    document.getElementById('toTop').addEventListener('click', ()=>{ if(window.__toStart) __toStart(); });
+  })();
+  (function otherSkills(){
+    const link=document.getElementById('otherSkills'), sk=document.getElementById('sk'), mid=document.getElementById('skMid'), mid0=mid.innerHTML,
+          head=sk.querySelector('.tl__head i'), top=90;                       // top = höchster Wert, dort ruht der Abspielkopf
+    let litT=0;
+    macWindow('skills', link, { origin:'0% 50%',
+      // rechts neben dem Link, senkrecht auf seiner Höhe; wird es dort zu eng (< 340 px), an den rechten Fensterrand
+      place(win){ if(innerWidth<innerHeight || innerHeight<500){ win.style.cssText=win.style.cssText.replace(/(left|top|width|height):[^;]*;?/g,''); return; }   /* V2: Größe per CSS */
+        const r=link.getBoundingClientRect(), room=innerWidth-r.right-20-16, w=room>=340 ? Math.min(600,room) : Math.min(600,innerWidth-16),
+          h=Math.min(640, innerHeight-24), x=room>=340 ? r.right+20 : innerWidth-w-8;
+        win.style.width=w+'px'; win.style.height=h+'px'; win.style.left=Math.round(x)+'px';
+        win.style.top=Math.round(Math.max(12, Math.min(innerHeight-h-12, (r.top+r.bottom)/2-h/2)))+'px'; },
+      shown(){ sk.offsetWidth; sk.classList.add('on'); head.style.setProperty('--p',top); clearTimeout(litT); litT=setTimeout(()=>sk.classList.add('lit'),1500); },
+      hidden(){ clearTimeout(litT); setTimeout(()=>{ if(document.getElementById('skillsWin').hidden){ sk.classList.remove('on','lit','hov'); head.style.setProperty('--p',0); } },260); } });
+    // Timeline: Abspielkopf fährt ans Ende des überfahrenen Clips
+    sk.querySelectorAll('.tl__row').forEach(r=>{ r.addEventListener('pointerenter',()=>head.style.setProperty('--p',r.dataset.v));
+      r.addEventListener('pointerleave',()=>head.style.setProperty('--p',top)); });
+    // Blüte: Blatt <-> Listeneintrag heben sich gegenseitig hervor, Name steht in der Mitte
+    const hit=(k)=>{ sk.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit')); sk.classList.toggle('hov', k!=null);
+      if(k==null){ mid.innerHTML=mid0; return; }
+      sk.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.classList.add('hit')); mid.textContent=sk.querySelector(`li[data-k="${k}"]`).textContent; };
+    sk.querySelectorAll('[data-k]').forEach(e=>{ e.addEventListener('pointerenter',()=>hit(e.dataset.k)); e.addEventListener('pointerleave',()=>hit(null)); });
+  })();
+</script>
+<script src="js/boxsack.js"></script>
+</body>
+</html>

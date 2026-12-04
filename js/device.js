@@ -7,4 +7,4 @@ window.NIH_PHONE = (function(){
   if(/[?&]mobile\b/.test(q)) return true;
   return matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 })();
-window.NIH_PAGE = window.NIH_PHONE ? 'startpage-mobile.html' : 'startpage.html' + (/[?&]desktop\b/.test(location.search) ? '?desktop' : '');
+window.NIH_PAGE = window.NIH_PHONE ? 'startpage-mobile-v2.html' : 'startpage.html' + (/[?&]desktop\b/.test(location.search) ? '?desktop' : '');

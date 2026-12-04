@@ -21,3 +21,6 @@ assets/raw/
 
 # Protokolle der Video-/Bild-Skripte
 .claude/video/log*.txt
+
+# Handy-Filme liegen auf Cloudflare R2 (Ordner mobil/), nicht im Repo
+assets/video/mobil/
