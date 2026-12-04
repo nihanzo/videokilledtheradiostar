@@ -9,7 +9,8 @@
 <!-- HANDY-STARTSEITE, VERSION 2 (2026-12-02): eigene Seite, Grundlage = startpage.html (480177c). Alles Handy-Eigene steht
      (1) im CSS-Block „HANDY V2“ am Ende des <style>, nach Szenen nummeriert, (2) in den Skripten hinter „V2:“,
      (3) in js/heart-mobile-v2.js (Würfel-Szene). startpage.html, startpage-mobile.html (= Version 1) und js/device.js sind unberührt. -->
-<link rel="icon" href="data:," />   <!-- kein favicon.ico-Abruf (sonst 404) -->
+<link rel="icon" type="image/png" href="assets/img/favicon.png" />
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />   <!-- kein favicon.ico-Abruf (sonst 404) -->
 <link rel="preload" href="assets/fonts/nihanzo/NihanzoGrotesk.ttf?v=4" as="font" type="font/ttf" crossorigin />
 <!-- SCROLL-Rahmen im Vorhang: Turret Road 300 (eckige 2000er-Blockschrift, dünn) -->
 <!-- lokal statt Google Fonts (keine IP-Übermittlung an Google, DSGVO) -->
@@ -17,6 +18,7 @@
 <style>@font-face{ font-family:'Turret Road'; font-style:normal; font-weight:300; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Light-latin.woff2') format('woff2'); }
   @font-face{ font-family:'Turret Road'; font-style:normal; font-weight:400; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Regular-latin.woff2') format('woff2'); }
   @font-face{ font-family:'Turret Road'; font-style:normal; font-weight:700; font-display:swap; src:url('assets/fonts/turret-road/TurretRoad-Bold-latin.woff2') format('woff2'); }</style>
+<script src="js/device.js"></script>   <!-- nur für Tablets: Umleitung auf tablet.html -->
 <title>nihanzo — startseite (handy)</title>
 <!-- Hintergrund-Varianten: Standard = Glas-Foto (warm) in der Mitte; ?bg=grau (Glas-Foto blau-grau) · ?bg=senf (Senf-Verlauf) · ?bg=kugeln (Kugel-Tunnel, voll) -->
 <script>{ const b = new URLSearchParams(location.search).get('bg'); if(['senf','kugeln','grau'].includes(b)) document.documentElement.classList.add('bg-'+b); }</script>
@@ -876,7 +878,7 @@
     <div class="holeVideo" id="holeVideo">
       <div class="videoPlayer" id="videoPlayer">
         <video id="reel" autoplay muted loop playsinline preload="metadata" poster="assets/img/camera-pxl-trim.webp"></video>
-        <div class="placeholder" id="vph"><div class="play"></div><small>reel · video einsetzen</small></div>
+        <div class="placeholder" id="vph"><div class="play"></div><small>reel</small></div>
       </div>
     </div>
 
